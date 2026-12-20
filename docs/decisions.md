@@ -164,13 +164,25 @@ Pulling The Odds API at every tip time would cost about 4 credits per tip
 time and run past the monthly allowance. The saved lines are still pregame
 snapshots, not closing lines.
 
+### 2026-12-20: The Odds API is the line source
+After the balldontlie trial week, lines come from The Odds API free plan only:
+moneyline, spread, total and player points props from sportsbooks, plus
+Kalshi and Polymarket from the exchanges region.
+
+Why: the balldontlie tier that includes odds and props costs four times the
+stats tier, which is more than this project should spend on one input.
+
+Given up: no sportsbook line for rebounds, assists, threes, steals, blocks or
+the combos. Those markets are scored against the baseline and the actual
+result only. The Odds API uses names, not ids, so a tested name mapping to
+balldontlie ids is now required. Lines from the trial week of balldontlie are
+a small dated sample and are not a basis for results.
+
 ---
 
 ## Open (not yet decided)
 
-1. **Sportsbook line source.** The Odds API free plan covers game lines and
-   player points props only. A higher balldontlie tier has props for most
-   in-scope stats. Both are being collected for a trial week before choosing.
+1. Decided 2026-12-20, see "The Odds API is the line source" above.
 2. **Scheduler.** With the pipeline in the cloud, GitHub Actions does the
    scheduling. Whether Airflow stays as a local demo of the same tasks.
 3. **Cloud home for the warehouse.** MotherDuck, or the DuckDB file kept in
