@@ -82,6 +82,40 @@ pull time is part of the file name.
 
 Given up: there is no injury history from before the first snapshot.
 
+### 2026-12-20: Silver tables live in object storage, with a file-based catalog
+Silver Iceberg tables are written to a private Cloudflare R2 bucket. The
+Iceberg catalog is the "Hadoop" kind: the table list and each table's history
+are plain files in the bucket, with no catalog server.
+
+Why: the pipeline runs on cloud runners that are wiped after every job, so
+tables kept on local disk would not survive to the next night. Object storage
+keeps them, which is what makes upserts and table history meaningful. A
+file-based catalog needs nothing extra to run or pay for.
+
+Given up: a file-based catalog is not safe with two writers at once, because
+object storage has no atomic rename. One nightly job writes at a time, and the
+workflows share a concurrency group so runs cannot overlap.
+
+Checked: Spark 4.0.5 with Iceberg 1.12.0 wrote the table and merged the same
+day twice without adding rows, and DuckDB 2.0.1 read it back from the bucket.
+
+### 2026-12-20: Problem: minutes arrive as text in two formats
+Minutes come as "35:31" on most rows and as a bare number like "0" or "30" on
+others. The first parser assumed a seconds part was always there and failed on
+the bare numbers. Tests caught it before any real load.
+
+Fix: read the part before the colon as minutes and the part after as seconds
+if it exists. Anything missing or not a number counts as 0. A `played` column
+is true when minutes are above 0.
+
+### 2026-12-20: Rows for players who did not play are kept
+The source includes rows with zero minutes for players who were on the roster
+and did not play. Recent games carry more of these rows than older games.
+
+Why keep them: they separate "did not play" from "not on the team", which the
+scoring step needs. Because older games list fewer of them, nothing downstream
+may count rows per game as a measure of roster size. Use `played` instead.
+
 ---
 
 ## Open (not yet decided)

@@ -20,13 +20,22 @@ dev = [
     "ruff>=0.8",
     "pre-commit>=4",
 ]
+# Silver layer: Spark jobs that write Iceberg tables. Needs Java 17.
+spark = [
+    "pyspark==4.0.5",
+]
+# Reading the lake and building the warehouse.
+warehouse = [
+    "duckdb>=2,<3",
+]
 
 [tool.setuptools]
-packages = ["ingest"]
+packages = ["ingest", "transform", "transform.spark"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+markers = ["spark: starts a local Spark session (slow, needs Java)"]
 
 [tool.ruff]
 line-length = 100

@@ -31,6 +31,9 @@ advice and no profit claims.
 - `ingest/bdl_stats_pull.py`, the nightly pull of player game stats, which
   only marks a date done once every game is final and every page is saved
 - `ingest/bdl_injuries_pull.py`, a timestamped snapshot of the injury report
+- `transform/spark/player_game.py`, the first Silver job: Spark reads the raw
+  stats and upserts an Apache Iceberg table (one row per player per game) in
+  private object storage, which DuckDB can then read
 - `docs/decisions.md`, a running log of design choices and problems
 
 ## Plan
@@ -41,7 +44,7 @@ The stages, in order.
 |---|---|---|
 | 0 | Repo setup | In place |
 | 1 | Collect odds and NBA stats daily with GitHub Actions | In progress |
-| 2 | Silver layer: PySpark and Apache Iceberg | Not started |
+| 2 | Silver layer: PySpark and Apache Iceberg | In progress |
 | 3 | Gold layer: dbt star schema in DuckDB | Not started |
 | 4 | Player stat models | Not started |
 | 5 | Team models: total, spread, win probability | Not started |
@@ -62,7 +65,7 @@ Requires Python 3.11.
 ```bash
 python3.11 -m venv .venv
 source .venv/bin/activate
-pip install -e ".[dev]"
+pip install -e ".[dev,spark,warehouse]"   # Spark needs Java 17
 pre-commit install
 cp .env.example .env    # then add your own Odds API key
 pytest
