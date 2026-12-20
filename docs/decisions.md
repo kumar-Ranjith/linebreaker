@@ -200,6 +200,18 @@ a decimal or as text is saved as null, not converted; a page that is not valid
 JSON is read as zero rows; a row the source later removes stays in Silver,
 because MERGE never deletes.
 
+### 2026-12-20: Problem: the injury snapshot was rate limited and nobody was told
+On the first run of the new lines job, the injury snapshot got HTTP 429 (too
+many requests) and saved nothing. Each script waits between its own calls, but
+the injury script started straight after the lines script, which had just
+used the minute's allowance. The step is allowed to fail without stopping the
+job, so the run still showed as a success.
+
+Fix: the shared client waits and tries again on a 429, three times, for more
+than a minute in total. Any other error still fails at once. The workflow now
+ends with a step that fails the run if a balldontlie step failed, after the
+files that were saved have been committed, so a failure sends a notification.
+
 ---
 
 ## Open (not yet decided)
