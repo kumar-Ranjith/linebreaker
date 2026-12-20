@@ -108,13 +108,15 @@ def _newest_per_key(frame: DataFrame, key: str, order: str) -> DataFrame:
 def transform_games(games: DataFrame, loaded_at: datetime) -> DataFrame:
     shaped = games.where(F.col("id").isNotNull()).select(
         F.col("id").alias("game_id"),
-        F.to_date(F.substring("date", 1, 10)).alias("game_date"),
+        # try_cast gives null, not an error, for a date that cannot be read.
+        F.substring("date", 1, 10).try_cast("date").alias("game_date"),
         # Text like 2026-12-19T00:00:00.000Z. try_to_timestamp gives null,
         # not an error, if a game has no tip time yet.
         F.try_to_timestamp(F.col("datetime")).alias("tip_time_utc"),
         "season",
         "status",
-        (F.col("status") == "Final").alias("is_final"),
+        # A missing status is not final. Without coalesce it would be null.
+        F.coalesce(F.col("status") == "Final", F.lit(False)).alias("is_final"),
         F.col("postseason").alias("is_postseason"),
         F.coalesce(F.col("postponed"), F.lit(False)).alias("is_postponed"),
         F.col("period").alias("periods"),

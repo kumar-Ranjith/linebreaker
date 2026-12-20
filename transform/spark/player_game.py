@@ -109,7 +109,11 @@ def complete_dates(
     ``pattern``, optionally only from a date on."""
     folders = []
     for marker in sorted((raw_root / "stats").glob("game_date=*/_SUCCESS")):
-        game_date = date.fromisoformat(marker.parent.name.split("=")[1])
+        try:
+            game_date = date.fromisoformat(marker.parent.name.split("=")[1])
+        except ValueError:
+            log.warning("skipping folder with an unreadable date: %s", marker.parent.name)
+            continue
         # A date with no games is complete but has no stats pages to read.
         has_files = any(marker.parent.glob(pattern))
         if has_files and (since is None or game_date >= since):
@@ -123,30 +127,41 @@ def read_raw(spark: SparkSession, folders: list[Path]) -> DataFrame:
 
 
 def minutes_from_text(column):
-    """Turn "35:31" into 35.52 and "30" into 30.0. Blank or missing is 0."""
+    """Turn "35:31" into 35.52 and "30" into 30.0. Anything else is 0."""
     # F.get returns null when the part is missing, and try_cast returns null
     # for text that is not a number, so odd values become 0 instead of errors.
     parts = F.split(column, ":")
-    whole = F.get(parts, F.lit(0)).try_cast("double")
+    whole = F.coalesce(F.get(parts, F.lit(0)).try_cast("double"), F.lit(0.0))
     seconds = F.coalesce(F.get(parts, F.lit(1)).try_cast("double"), F.lit(0.0))
-    return F.round(F.coalesce(whole, F.lit(0.0)) + seconds / 60, 2)
+    total = whole + seconds / 60
+    # The texts "NaN" and "Infinity" cast to real double values, and Spark
+    # treats NaN as larger than every number. Neither is playing time, and
+    # neither is a negative number, so all three count as 0.
+    is_playing_time = (total >= 0) & (total < F.lit(float("inf")))
+    return F.when(is_playing_time, F.round(total, 2)).otherwise(F.lit(0.0))
 
 
 def transform(raw: DataFrame, loaded_at: datetime) -> DataFrame:
     row = F.explode("data").alias("r")
     rows = raw.select(row).select("r.*")
     minutes = minutes_from_text(F.col("min"))
-    is_home = F.col("team.id") == F.col("game.home_team_id")
+    # Null when the row has no team, or a team that is on neither side of the
+    # game. Guessing "away" there would also give the wrong opponent.
+    is_home = F.when(F.col("team.id") == F.col("game.home_team_id"), F.lit(True)).when(
+        F.col("team.id") == F.col("game.visitor_team_id"), F.lit(False)
+    )
 
     shaped = rows.select(
         F.col("player.id").alias("player_id"),
         F.col("game.id").alias("game_id"),
-        F.to_date(F.substring("game.date", 1, 10)).alias("game_date"),
+        # try_cast gives null for a date that cannot be read. to_date would
+        # stop the whole load over one bad value.
+        F.substring("game.date", 1, 10).try_cast("date").alias("game_date"),
         F.col("game.season").alias("season"),
         F.col("game.postseason").alias("is_postseason"),
         F.col("team.id").alias("team_id"),
         F.when(is_home, F.col("game.visitor_team_id"))
-        .otherwise(F.col("game.home_team_id"))
+        .when(~is_home, F.col("game.home_team_id"))
         .alias("opponent_team_id"),
         is_home.alias("is_home"),
         F.col("player.first_name").alias("player_first_name"),

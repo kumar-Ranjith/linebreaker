@@ -178,6 +178,28 @@ result only. The Odds API uses names, not ids, so a tested name mapping to
 balldontlie ids is now required. Lines from the trial week of balldontlie are
 a small dated sample and are not a basis for results.
 
+### 2026-12-20: Problem: odd source values could stop or mislead the Silver load
+Edge case tests for the three Silver tables turned up values the real data has
+not sent yet but that the jobs handled badly:
+
+- A game date that could not be read stopped the whole load.
+- Minutes text of "NaN" or "Infinity" became a real not-a-number value, and the
+  row counted as played. Negative minutes were kept.
+- A player row with no team, or a team on neither side of the game, was marked
+  as the away team and given the home team as its opponent.
+- A game with no status had a null `is_final`.
+- A raw folder with an unreadable date in its name stopped the load.
+
+Fix: unreadable dates become null and the row is kept; minutes that are not a
+real, non-negative number count as 0; home flag and opponent are null when the
+side is unknown; a missing status is not final; an unreadable folder is
+skipped with a warning. None of the 13,149 rows loaded so far is affected.
+
+Known and left as is, each pinned by a test: a counting stat or score sent as
+a decimal or as text is saved as null, not converted; a page that is not valid
+JSON is read as zero rows; a row the source later removes stays in Silver,
+because MERGE never deletes.
+
 ---
 
 ## Open (not yet decided)
