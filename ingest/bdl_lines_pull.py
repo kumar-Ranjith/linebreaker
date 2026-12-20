@@ -5,7 +5,8 @@ What one run does, in order:
 1. Lists today's and tomorrow's NBA games (US Eastern dates).
 2. Picks the games that tip off inside the pull window and have not been
    pulled before. If there are none, it stops.
-3. Pulls game odds (moneyline, spread, total) for those dates.
+3. Pulls game odds (moneyline, spread, total) for those dates, following
+   pagination.
 4. Pulls player props for each chosen game, following pagination.
 
 Every response is saved unchanged as raw JSON under
@@ -101,8 +102,13 @@ def run(
 
     # 3. Game odds for the dates of the chosen games.
     odds_dates = sorted({game["date"][:10] for game in to_pull})
-    odds_body = client.get("game_odds", "/v2/odds", {"dates[]": odds_dates, "per_page": 100})
-    save(f"game_odds_{stamp}.json", odds_body)
+    #    A busy night has more than 100 rows (one per game per vendor), so
+    #    every page is followed and saved.
+    odds_pages = client.get_all_pages(
+        "game_odds", "/v2/odds", {"dates[]": odds_dates, "per_page": 100}
+    )
+    for number, body in enumerate(odds_pages, start=1):
+        save(f"game_odds_{stamp}_p{number}.json", body)
 
     # 4. Player props, one game at a time. A response with a next_cursor has
     #    more pages; keep the same filters and pass the cursor back.

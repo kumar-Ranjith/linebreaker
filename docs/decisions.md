@@ -116,6 +116,16 @@ Why keep them: they separate "did not play" from "not on the team", which the
 scoring step needs. Because older games list fewer of them, nothing downstream
 may count rows per game as a measure of roster size. Use `played` instead.
 
+### 2026-12-20: Problem: game odds were cut off at 100 rows
+The first real balldontlie pull saved one page of game odds. The response had
+exactly 100 rows and a `next_cursor`, so the rest of the night was never
+fetched: one game had 6 vendor rows where the others had 11 or 12. The props
+call followed the cursor; the game odds call did not, and the made-up test
+response was too small to show it.
+
+Fix: game odds use the same cursor loop as every other paged call, and each
+page is saved as its own file. A test now serves game odds in three pages.
+
 ---
 
 ## Open (not yet decided)

@@ -27,17 +27,23 @@ class FakeResponse:
 
 
 class FakeSession:
-    """Game 2's props come back in two pages; everything else in one."""
+    """Game 2's props come back in two pages; everything else in one.
 
-    def __init__(self):
+    Set ``odds_pages`` to make the game odds come back in that many pages.
+    """
+
+    def __init__(self, odds_pages=1):
         self.calls = []
+        self.odds_pages = odds_pages
 
     def get(self, url, params, headers, timeout):
         self.calls.append((url.split("balldontlie.io")[1], dict(params)))
         if url.endswith("/v1/games"):
             return FakeResponse({"data": GAMES})
         if url.endswith("/v2/odds"):
-            return FakeResponse({"data": []})
+            page = params.get("cursor", 1)
+            meta = {"next_cursor": page + 1} if page < self.odds_pages else {}
+            return FakeResponse({"data": [{"id": page}], "meta": meta})
         if params["game_id"] == 2 and "cursor" not in params:
             return FakeResponse({"data": [{"id": 10}], "meta": {"next_cursor": 99}})
         return FakeResponse({"data": [{"id": 11}], "meta": {}})
@@ -57,7 +63,7 @@ def test_pulls_odds_and_props_for_games_in_window(tmp_path):
     assert summary.games_pulled == [1, 2]
     names = sorted(path.name for path in summary.files_written)
     assert names == [
-        "game_odds_160000Z.json",
+        "game_odds_160000Z_p1.json",
         "games_160000Z.json",
         "player_props_1_160000Z_p1.json",
         "player_props_2_160000Z_p1.json",
@@ -72,6 +78,23 @@ def test_follows_the_cursor_to_the_next_page(tmp_path):
 
     props_calls = [params for path, params in session.calls if path.endswith("player_props")]
     assert props_calls == [{"game_id": 1}, {"game_id": 2}, {"game_id": 2, "cursor": 99}]
+
+
+def test_follows_the_cursor_for_game_odds_too(tmp_path):
+    # The first real file had exactly 100 rows and a next_cursor, and the rest
+    # of the night's game odds were never fetched.
+    session = FakeSession(odds_pages=3)
+
+    summary = run(make_client(session), tmp_path, window_hours=24, now=NOW)
+
+    odds_calls = [params.get("cursor") for path, params in session.calls if path == "/v2/odds"]
+    assert odds_calls == [None, 2, 3]
+    odds_files = sorted(p.name for p in summary.files_written if p.name.startswith("game_odds"))
+    assert odds_files == [
+        "game_odds_160000Z_p1.json",
+        "game_odds_160000Z_p2.json",
+        "game_odds_160000Z_p3.json",
+    ]
 
 
 def test_asks_for_today_and_tomorrow_in_eastern_time(tmp_path):
