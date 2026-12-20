@@ -1,0 +1,48 @@
+# Data and warehouse: never committed (NBA.com and The Odds API terms)
+data/
+warehouse/
+raw/
+*.duckdb
+*.duckdb.wal
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Model artifacts and experiment tracking
+mlruns/
+models/artifacts/
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+
+# dbt
+dbt/target/
+dbt/dbt_packages/
+dbt/logs/
+
+# Airflow
+dags/__pycache__/
+logs/
+airflow.db
+
+# Spark
+spark-warehouse/
+metastore_db/
+derby.log
+
+# OS and editors
+.DS_Store
+.idea/
+.vscode/
+
+# Local notes: never committed
+*.local.md

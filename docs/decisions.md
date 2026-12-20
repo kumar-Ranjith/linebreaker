@@ -1,0 +1,85 @@
+# Decisions and problems
+
+Plain-language notes on each design choice and each problem hit while building
+LineBreaker. Newest at the bottom. Each entry says what was chosen, why, and
+what was given up.
+
+---
+
+## Decided
+
+### 2026-12-19: No data in the public repo
+`data/`, `warehouse/`, `raw/`, `mlruns/` and `models/artifacts/` are in
+`.gitignore`, and a test (`tests/test_repo_setup.py`) asks git directly whether
+sample paths in each would be ignored.
+
+Why: NBA.com stats are for private, non-commercial use, and The Odds API does
+not allow its raw data to be redistributed. Only aggregate results (error
+metrics and charts) are published.
+
+Given up: nobody can clone the repo and rerun the results without pulling
+their own data.
+
+### 2026-12-19: Dependencies are added stage by stage
+`pyproject.toml` lists only what the current stage uses. Spark, dbt, Airflow
+and scikit-learn are added when their stage starts.
+
+Why: the dependency list should describe what the repo does today, and a
+smaller install is easier to debug.
+
+---
+
+### 2026-12-19: Each game's lines are pulled once, in the last run before tip
+The odds pull runs twice a day, about 16:00 and 21:30 UTC. Each run pulls
+only games that tip off inside its window and have not been pulled before.
+
+Why: a single run at 21:00 UTC is 4pm Eastern, after weekend afternoon games
+have started. On the first Sunday checked, two of ten games tipped before
+21:00 UTC. Pulling once per game keeps credit use near one pull per game.
+
+Given up: the saved line is a snapshot from up to a few hours before tip, not
+the closing line. Results must say which snapshot the model is compared with.
+
+### 2026-12-19: The pull workflow lives in the private data repo
+The scheduled GitHub Actions workflow is in the private data repo. It checks
+out this public repo for the script and commits the raw JSON to itself.
+
+Why: it can push with the built-in token, so there is no extra access token
+to manage, and run logs stay private, which suits the rule against
+redistributing raw odds.
+
+Given up: the workflow file is not visible in this repo.
+
+### 2026-12-19: NBA stats come from balldontlie, not stats.nba.com
+Player game stats and injuries come from the balldontlie API, which needs a
+paid tier for player stats.
+
+Why: the whole pipeline should run in the cloud without a personal computer.
+stats.nba.com often blocks requests from cloud servers, and balldontlie is a
+keyed API meant to be called from anywhere. It also uses the same player and
+game ids across stats and lines.
+
+Given up: the project is no longer built only on free data. The README must
+say so. There is no possessions field, so possessions are estimated from box
+score totals.
+
+---
+
+## Open (not yet decided)
+
+1. **Sportsbook line source.** The Odds API free plan covers game lines and
+   player points props only. A higher balldontlie tier has props for most
+   in-scope stats. Both are being collected for a trial week before choosing.
+2. **Scheduler.** With the pipeline in the cloud, GitHub Actions does the
+   scheduling. Whether Airflow stays as a local demo of the same tasks.
+3. **Cloud home for the warehouse.** MotherDuck, or the DuckDB file kept in
+   the private repo.
+4. **Training history.** Pull two prior seasons as well as the current one.
+5. **Live and backtest predictions.** A `prediction_mode` column on
+   `fct_prediction`, with the two reported separately. Only predictions saved
+   before tip count as live.
+6. **Results summary file.** Besides matplotlib charts, the results step
+   writes one small JSON file of aggregate metrics to `docs/results/`, which
+   the portfolio site reads to draw its own charts.
+7. **Players who do not play.** Predict for every player with recent games
+   and score only those who played. To be stated in results.
