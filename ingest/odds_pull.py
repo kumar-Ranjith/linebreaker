@@ -1,10 +1,12 @@
-"""Daily pull of NBA sportsbook lines from The Odds API.
+"""Pull of NBA sportsbook lines from The Odds API, once per game.
 
 What one run does, in order:
 
 1. Lists upcoming NBA games (free call).
 2. Picks the games that tip off inside the pull window and have not been
    pulled before. If there are none, it stops without spending credits.
+   With ``--trigger-minutes`` it also stops unless one of those games tips
+   within that many minutes.
 3. Pulls moneyline, spread and total for those games in one call (3 credits).
 4. Pulls the moneyline for the same games from the exchanges region, which
    includes the prediction markets Kalshi and Polymarket (1 credit).
@@ -21,9 +23,19 @@ headers. Before each paid call the script compares that balance with a floor
 and stops cleanly if the balance is below it. A clean stop exits with code 0
 so the files already saved still get committed.
 
+Why the trigger exists: the script is started every half hour, and each paid
+run costs 4 credits before any props. The trigger makes a run wait until a
+game is close to tip, then the window takes every game of the next few hours
+in the same run. Lines are saved close to tip without paying for a run at
+every tip time.
+
 Run it by hand:
 
     python -m ingest.odds_pull --out raw/odds --window-hours 24
+
+The scheduled job runs:
+
+    python -m ingest.odds_pull --out raw/odds --window-hours 4 --trigger-minutes 90
 """
 
 import argparse
@@ -127,8 +139,8 @@ def run(
     out_root: Path,
     window_hours: float,
     now: datetime | None = None,
+    trigger_minutes: float | None = None,
 ) -> RunSummary:
-
     now = now or datetime.now(UTC)
     stamp = now.strftime("%H%M%SZ")
     day_dir = out_root / f"date={now:%Y-%m-%d}"
@@ -174,6 +186,14 @@ def run(
 
     if not to_pull:
         return finish("nothing_to_pull")
+
+    # With a trigger, wait until one of those games is close to tip. A later
+    # run then pulls the whole window at once.
+    if trigger_minutes is not None:
+        first_tip = min(_parse_time(event["commence_time"]) for event in to_pull)
+        if first_tip > now + timedelta(minutes=trigger_minutes):
+            log.info("waiting: next tip is %s", first_tip.isoformat())
+            return finish("nothing_to_pull")
 
     save(f"events_{stamp}.json", events_body)
     event_ids = [event["id"] for event in to_pull]
@@ -230,6 +250,12 @@ def main() -> None:
         default=24,
         help="pull games that tip off within this many hours from now",
     )
+    parser.add_argument(
+        "--trigger-minutes",
+        type=float,
+        default=None,
+        help="only pull when a game not yet pulled tips within this many minutes",
+    )
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -240,7 +266,12 @@ def main() -> None:
     floor = int(os.environ.get("ODDS_CREDIT_FLOOR") or DEFAULT_CREDIT_FLOOR)
 
     try:
-        run(OddsClient(api_key, floor), args.out, args.window_hours)
+        run(
+            OddsClient(api_key, floor),
+            args.out,
+            args.window_hours,
+            trigger_minutes=args.trigger_minutes,
+        )
     except OddsApiError as error:
         raise SystemExit(f"odds pull failed: {error}") from None
 

@@ -95,6 +95,47 @@ def test_window_limits_which_games_are_pulled(tmp_path):
     assert summary.events_pulled == ["early"]
 
 
+def test_trigger_waits_until_a_game_is_close_to_tip(tmp_path):
+    # At 16:00 the first tip (20:10) is more than 90 minutes away.
+    session = FakeSession(balance=500)
+
+    summary = run(make_client(session), tmp_path, window_hours=6, now=NOW, trigger_minutes=90)
+
+    assert summary.status == "nothing_to_pull"
+    assert session.paid_calls == []
+    assert list(tmp_path.rglob("*.json")) == []
+
+
+def test_trigger_pulls_the_whole_window_once_a_game_is_close(tmp_path):
+    # At 19:00 the 20:10 game is inside the trigger, and the 01:10 game is
+    # inside the 7 hour window, so one paid run takes both.
+    session = FakeSession(balance=500)
+    close_to_tip = datetime(2026, 12, 20, 19, 0, tzinfo=UTC)
+
+    summary = run(
+        make_client(session), tmp_path, window_hours=7, now=close_to_tip, trigger_minutes=90
+    )
+
+    assert summary.status == "ok"
+    assert summary.events_pulled == ["early", "late"]
+
+
+def test_trigger_ignores_games_already_pulled(tmp_path):
+    # Once the early game is saved, it must not keep triggering paid runs.
+    session = FakeSession(balance=500)
+    close_to_tip = datetime(2026, 12, 20, 19, 0, tzinfo=UTC)
+    run(make_client(session), tmp_path, window_hours=2, now=close_to_tip, trigger_minutes=90)
+    paid_after_first = len(session.paid_calls)
+
+    half_hour_later = datetime(2026, 12, 20, 19, 30, tzinfo=UTC)
+    summary = run(
+        make_client(session), tmp_path, window_hours=7, now=half_hour_later, trigger_minutes=90
+    )
+
+    assert summary.status == "nothing_to_pull"
+    assert len(session.paid_calls) == paid_after_first
+
+
 def test_started_game_is_reported_as_missed_not_pulled(tmp_path):
     session = FakeSession(balance=500)
 

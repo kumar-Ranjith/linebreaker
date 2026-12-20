@@ -1,5 +1,6 @@
 """Tests for the balldontlie lines pull. No network: the HTTP session is a fake."""
 
+import gzip
 import json
 from datetime import UTC, datetime
 
@@ -65,10 +66,18 @@ def test_pulls_odds_and_props_for_games_in_window(tmp_path):
     assert names == [
         "game_odds_160000Z_p1.json",
         "games_160000Z.json",
-        "player_props_1_160000Z_p1.json",
-        "player_props_2_160000Z_p1.json",
-        "player_props_2_160000Z_p2.json",
+        "player_props_1_160000Z_p1.json.gz",
+        "player_props_2_160000Z_p1.json.gz",
+        "player_props_2_160000Z_p2.json.gz",
     ]
+
+
+def test_props_files_are_gzipped_and_unchanged(tmp_path):
+    summary = run(make_client(FakeSession()), tmp_path, window_hours=24, now=NOW)
+
+    path = next(p for p in summary.files_written if p.name == "player_props_1_160000Z_p1.json.gz")
+    with gzip.open(path, "rt", encoding="utf-8") as handle:
+        assert json.load(handle) == {"data": [{"id": 11}], "meta": {}}
 
 
 def test_follows_the_cursor_to_the_next_page(tmp_path):
@@ -121,16 +130,36 @@ def test_waits_between_calls_but_not_before_the_first(tmp_path):
     assert sleeps == [13] * (len(session.calls) - 1)
 
 
-def test_rerun_pulls_nothing_new(tmp_path):
+def test_later_run_saves_a_new_snapshot_and_keeps_the_old_one(tmp_path):
     session = FakeSession()
-    run(make_client(session), tmp_path, window_hours=24, now=NOW)
-    files_after_first = sorted(tmp_path.rglob("*.json"))
+    first = run(make_client(session), tmp_path, window_hours=24, now=NOW)
+    half_hour_later = datetime(2026, 12, 20, 16, 30, tzinfo=UTC)
 
-    summary = run(make_client(session), tmp_path, window_hours=24, now=NOW)
+    second = run(make_client(session), tmp_path, window_hours=24, now=half_hour_later)
+
+    assert second.games_pulled == [1, 2]
+    assert all("_163000Z" in path.name for path in second.files_written)
+    assert all(path.exists() for path in first.files_written)
+    assert not set(first.files_written) & set(second.files_written)
+
+
+def test_game_is_no_longer_pulled_after_it_tips(tmp_path):
+    session = FakeSession()
+    after_first_tip = datetime(2026, 12, 20, 20, 30, tzinfo=UTC)  # game 1 tipped at 20:00
+
+    summary = run(make_client(session), tmp_path, window_hours=24, now=after_first_tip)
+
+    assert summary.games_pulled == [2]
+
+
+def test_no_games_in_window_makes_one_call_and_saves_nothing(tmp_path):
+    session = FakeSession()
+
+    summary = run(make_client(session), tmp_path, window_hours=1.5, now=NOW)
 
     assert summary.status == "nothing_to_pull"
     assert summary.calls == 1  # only the games list
-    assert sorted(tmp_path.rglob("*.json")) == files_after_first
+    assert list(tmp_path.rglob("*.json*")) == []
 
 
 def test_http_error_raises_without_the_key(tmp_path):

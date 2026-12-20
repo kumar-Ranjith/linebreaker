@@ -24,9 +24,10 @@ advice and no profit claims.
 
 - Folder layout, linting (ruff), tests (pytest) and pre-commit hooks
 - A test that confirms git ignores data, secrets and model artifacts
-- `ingest/odds_pull.py`, the daily pull of game lines and player points
-  props from The Odds API, with a credit floor so it cannot overspend
-- `ingest/bdl_lines_pull.py`, a daily pull of game odds and player props
+- `ingest/odds_pull.py`, the pull of game lines and player points props from
+  The Odds API, once per game shortly before tip, with a credit floor so it
+  cannot overspend. It also saves Kalshi and Polymarket moneylines
+- `ingest/bdl_lines_pull.py`, pregame snapshots of game odds and player props
   from balldontlie, being trialled as a second line source
 - `ingest/bdl_stats_pull.py`, the nightly pull of player game stats, which
   only marks a date done once every game is final and every page is saved

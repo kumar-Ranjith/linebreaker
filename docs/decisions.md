@@ -30,6 +30,8 @@ smaller install is easier to debug.
 ---
 
 ### 2026-12-19: Each game's lines are pulled once, in the last run before tip
+Replaced on 2026-12-20, see "Lines are pulled close to tip" below.
+
 The odds pull runs twice a day, about 16:00 and 21:30 UTC. Each run pulls
 only games that tip off inside its window and have not been pulled before.
 
@@ -137,6 +139,30 @@ all ten games that day.
 Given up: one more credit per paid run. Only the moneyline is requested from
 that region, because every extra market costs another credit; their spreads
 and totals are not saved from this source.
+
+### 2026-12-20: Lines are pulled close to tip, from a half-hourly job
+The lines job now starts every half hour through the afternoon and evening
+(US time) instead of twice a day. Most starts find nothing due and stop after
+one free call.
+
+- balldontlie: every game that tips within 90 minutes is pulled on every
+  start, so a game gets up to three snapshots and the last is within about
+  half an hour of tip. Props files are gzipped.
+- The Odds API: still one pull per game, because credits are limited. A start
+  only spends credits when a game not yet pulled tips within 90 minutes, and
+  it then takes every game of the next 4 hours in the same run.
+
+Why: on the first day of scheduled runs, GitHub started the two daily jobs
+about 4 and 5 hours late. The afternoon run landed 15 minutes before the
+first tip; a little later and those pregame lines would have been lost. The
+same run also saved the late games' lines about 5 hours before they tipped.
+A late or skipped start is now covered by the next one.
+
+Given up: more workflow starts (about 27 a day, most under a minute), more
+raw files, and The Odds API snapshot can still be up to 4 hours before tip.
+Pulling The Odds API at every tip time would cost about 4 credits per tip
+time and run past the monthly allowance. The saved lines are still pregame
+snapshots, not closing lines.
 
 ---
 

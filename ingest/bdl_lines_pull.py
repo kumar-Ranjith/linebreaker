@@ -1,16 +1,22 @@
-"""Daily pull of sportsbook lines from the balldontlie API.
+"""Pregame snapshots of sportsbook lines from the balldontlie API.
 
 What one run does, in order:
 
 1. Lists today's and tomorrow's NBA games (US Eastern dates).
-2. Picks the games that tip off inside the pull window and have not been
-   pulled before. If there are none, it stops.
+2. Picks the games that have not started and tip off inside the pull window.
+   If there are none, it stops.
 3. Pulls game odds (moneyline, spread, total) for those dates, following
    pagination.
 4. Pulls player props for each chosen game, following pagination.
 
 Every response is saved unchanged as raw JSON under
-``<out>/date=YYYY-MM-DD/`` where the date is the UTC date of the pull.
+``<out>/date=YYYY-MM-DD/`` where the date is the UTC date of the pull. Props
+files are about 2 MB per game, so they are gzipped.
+
+A game is pulled again on every run until it tips. The script is started
+every half hour with a short window, so each game gets a few snapshots and
+the last one is close to tip. The time of the pull is in every file name;
+the Silver step keeps the last snapshot taken before tip.
 
 The API allows a fixed number of requests per minute, so the script waits
 between calls. Set BDL_SECONDS_BETWEEN_CALLS to match the account tier.
@@ -21,6 +27,7 @@ Run it by hand:
 """
 
 import argparse
+import gzip
 import json
 import logging
 import os
@@ -47,11 +54,6 @@ class RunSummary:
     files_written: list[Path] = field(default_factory=list)
 
 
-def already_pulled(out_root: Path, game_id: int) -> bool:
-    """True if a props file for this game exists under any date folder."""
-    return any(out_root.glob(f"date=*/player_props_{game_id}_*.json"))
-
-
 def run(
     client: BdlClient,
     out_root: Path,
@@ -66,7 +68,11 @@ def run(
     def save(filename: str, body: str) -> None:
         day_dir.mkdir(parents=True, exist_ok=True)
         path = day_dir / filename
-        path.write_text(body)
+        if filename.endswith(".gz"):
+            with gzip.open(path, "wt", encoding="utf-8") as handle:
+                handle.write(body)
+        else:
+            path.write_text(body)
         summary.files_written.append(path)
 
     def finish(status: str) -> RunSummary:
@@ -84,7 +90,8 @@ def run(
     games_body = client.get("games", "/v1/games", {"dates[]": dates, "per_page": 100})
     games = json.loads(games_body)["data"]
 
-    # 2. Choose games inside the window that have no props file yet.
+    # 2. Choose games inside the window that have not started. A game pulled
+    #    by an earlier run is pulled again: that is a newer snapshot.
     window_end = now + timedelta(hours=window_hours)
     to_pull = []
     for game in games:
@@ -92,7 +99,7 @@ def run(
             log.warning("game %s has no tip time, skipping", game["id"])
             continue
         tip = datetime.fromisoformat(game["datetime"].replace("Z", "+00:00"))
-        if now < tip <= window_end and not already_pulled(out_root, game["id"]):
+        if now < tip <= window_end:
             to_pull.append(game)
 
     if not to_pull:
@@ -120,7 +127,7 @@ def run(
             if cursor is not None:
                 params["cursor"] = cursor
             body = client.get(f"player_props {game_id} p{page}", "/v2/odds/player_props", params)
-            save(f"player_props_{game_id}_{stamp}_p{page}.json", body)
+            save(f"player_props_{game_id}_{stamp}_p{page}.json.gz", body)
             cursor = (json.loads(body).get("meta") or {}).get("next_cursor")
             if cursor is None:
                 break
