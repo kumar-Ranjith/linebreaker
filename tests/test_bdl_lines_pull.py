@@ -1,0 +1,131 @@
+"""Tests for the balldontlie lines pull. No network: the HTTP session is a fake."""
+
+import json
+from datetime import UTC, datetime
+
+import pytest
+import requests
+
+from ingest.bdl_lines_pull import BdlApiError, BdlClient, run
+
+NOW = datetime(2026, 12, 20, 16, 0, tzinfo=UTC)
+FAKE_KEY = "not-a-real-key"
+
+GAMES = [
+    {"id": 1, "date": "2026-12-20", "datetime": "2026-12-20T20:00:00.000Z"},
+    {"id": 2, "date": "2026-12-20", "datetime": "2026-12-21T01:00:00.000Z"},
+    {"id": 3, "date": "2026-12-20", "datetime": "2026-12-20T15:00:00.000Z"},  # started
+    {"id": 4, "date": "2026-12-21", "datetime": None},  # tip time unknown
+]
+
+
+class FakeResponse:
+    def __init__(self, body, status=200):
+        self.text = json.dumps(body)
+        self.status_code = status
+
+
+class FakeSession:
+    """Game 2's props come back in two pages; everything else in one."""
+
+    def __init__(self):
+        self.calls = []
+
+    def get(self, url, params, headers, timeout):
+        self.calls.append((url.split("balldontlie.io")[1], dict(params)))
+        if url.endswith("/v1/games"):
+            return FakeResponse({"data": GAMES})
+        if url.endswith("/v2/odds"):
+            return FakeResponse({"data": []})
+        if params["game_id"] == 2 and "cursor" not in params:
+            return FakeResponse({"data": [{"id": 10}], "meta": {"next_cursor": 99}})
+        return FakeResponse({"data": [{"id": 11}], "meta": {}})
+
+
+def make_client(session, sleeps=None):
+    recorded = sleeps if sleeps is not None else []
+    return BdlClient(FAKE_KEY, 13, session=session, sleep=recorded.append)
+
+
+def test_pulls_odds_and_props_for_games_in_window(tmp_path):
+    session = FakeSession()
+
+    summary = run(make_client(session), tmp_path, window_hours=24, now=NOW)
+
+    assert summary.status == "ok"
+    assert summary.games_pulled == [1, 2]
+    names = sorted(path.name for path in summary.files_written)
+    assert names == [
+        "game_odds_160000Z.json",
+        "games_160000Z.json",
+        "player_props_1_160000Z_p1.json",
+        "player_props_2_160000Z_p1.json",
+        "player_props_2_160000Z_p2.json",
+    ]
+
+
+def test_follows_the_cursor_to_the_next_page(tmp_path):
+    session = FakeSession()
+
+    run(make_client(session), tmp_path, window_hours=24, now=NOW)
+
+    props_calls = [params for path, params in session.calls if path.endswith("player_props")]
+    assert props_calls == [{"game_id": 1}, {"game_id": 2}, {"game_id": 2, "cursor": 99}]
+
+
+def test_asks_for_today_and_tomorrow_in_eastern_time(tmp_path):
+    session = FakeSession()
+    late_utc = datetime(2026, 12, 21, 2, 0, tzinfo=UTC)  # still Dec 20 in New York
+
+    run(make_client(session), tmp_path, window_hours=24, now=late_utc)
+
+    assert session.calls[0][1]["dates[]"] == ["2026-12-20", "2026-12-21"]
+
+
+def test_window_limits_which_games_are_pulled(tmp_path):
+    summary = run(make_client(FakeSession()), tmp_path, window_hours=5, now=NOW)
+
+    assert summary.games_pulled == [1]
+
+
+def test_waits_between_calls_but_not_before_the_first(tmp_path):
+    sleeps = []
+    session = FakeSession()
+
+    run(make_client(session, sleeps), tmp_path, window_hours=24, now=NOW)
+
+    assert sleeps == [13] * (len(session.calls) - 1)
+
+
+def test_rerun_pulls_nothing_new(tmp_path):
+    session = FakeSession()
+    run(make_client(session), tmp_path, window_hours=24, now=NOW)
+    files_after_first = sorted(tmp_path.rglob("*.json"))
+
+    summary = run(make_client(session), tmp_path, window_hours=24, now=NOW)
+
+    assert summary.status == "nothing_to_pull"
+    assert summary.calls == 1  # only the games list
+    assert sorted(tmp_path.rglob("*.json")) == files_after_first
+
+
+def test_http_error_raises_without_the_key(tmp_path):
+    class UnauthorizedSession:
+        def get(self, url, params, headers, timeout):
+            return FakeResponse("Unauthorized", status=401)
+
+    with pytest.raises(BdlApiError, match="HTTP 401") as error:
+        run(make_client(UnauthorizedSession()), tmp_path, window_hours=24, now=NOW)
+
+    assert FAKE_KEY not in str(error.value)
+
+
+def test_connection_error_does_not_leak_the_key(tmp_path):
+    class BrokenSession:
+        def get(self, url, params, headers, timeout):
+            raise requests.ConnectionError(f"failed with {headers['Authorization']}")
+
+    with pytest.raises(BdlApiError) as error:
+        run(make_client(BrokenSession()), tmp_path, window_hours=24, now=NOW)
+
+    assert FAKE_KEY not in str(error.value)

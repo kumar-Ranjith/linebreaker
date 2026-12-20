@@ -26,6 +26,8 @@ advice and no profit claims.
 - A test that confirms git ignores data, secrets and model artifacts
 - `ingest/odds_pull.py`, the daily pull of game lines and player points
   props from The Odds API, with a credit floor so it cannot overspend
+- `ingest/bdl_lines_pull.py`, a daily pull of game odds and player props
+  from balldontlie, being trialled as a second line source
 - `docs/decisions.md`, a running log of design choices and problems
 
 ## Plan
