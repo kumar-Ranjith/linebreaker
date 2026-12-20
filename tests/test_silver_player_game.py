@@ -10,7 +10,6 @@ import pytest
 pyspark = pytest.importorskip("pyspark")
 
 from transform.spark.player_game import TABLE, complete_dates, run, transform  # noqa: E402
-from transform.spark.session import build_spark  # noqa: E402
 
 pytestmark = pytest.mark.spark
 
@@ -56,13 +55,6 @@ def write_date(raw_root, day, rows, success=True):
     if success:
         (folder / "_SUCCESS").write_text("{}")
     return folder
-
-
-@pytest.fixture(scope="module")
-def spark(tmp_path_factory):
-    session = build_spark(warehouse=str(tmp_path_factory.mktemp("warehouse")))
-    yield session
-    session.stop()
 
 
 @pytest.fixture

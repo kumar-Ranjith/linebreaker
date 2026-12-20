@@ -102,14 +102,17 @@ WHEN NOT MATCHED THEN INSERT *
 """
 
 
-def complete_dates(raw_root: Path, since: date | None = None) -> list[Path]:
-    """Folders of game dates that finished pulling and have stats, optionally from a date on."""
+def complete_dates(
+    raw_root: Path, since: date | None = None, pattern: str = "stats_p*.json.gz"
+) -> list[Path]:
+    """Folders of game dates that finished pulling and hold files matching
+    ``pattern``, optionally only from a date on."""
     folders = []
     for marker in sorted((raw_root / "stats").glob("game_date=*/_SUCCESS")):
         game_date = date.fromisoformat(marker.parent.name.split("=")[1])
         # A date with no games is complete but has no stats pages to read.
-        has_stats = any(marker.parent.glob("stats_p*.json.gz"))
-        if has_stats and (since is None or game_date >= since):
+        has_files = any(marker.parent.glob(pattern))
+        if has_files and (since is None or game_date >= since):
             folders.append(marker.parent)
     return folders
 

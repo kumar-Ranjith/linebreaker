@@ -34,6 +34,8 @@ advice and no profit claims.
 - `transform/spark/player_game.py`, the first Silver job: Spark reads the raw
   stats and upserts an Apache Iceberg table (one row per player per game) in
   private object storage, which DuckDB can then read
+- `transform/spark/game.py`, the Silver job for games (tip time, final
+  score) and teams
 - `docs/decisions.md`, a running log of design choices and problems
 
 ## Plan
