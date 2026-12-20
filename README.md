@@ -28,6 +28,9 @@ advice and no profit claims.
   props from The Odds API, with a credit floor so it cannot overspend
 - `ingest/bdl_lines_pull.py`, a daily pull of game odds and player props
   from balldontlie, being trialled as a second line source
+- `ingest/bdl_stats_pull.py`, the nightly pull of player game stats, which
+  only marks a date done once every game is final and every page is saved
+- `ingest/bdl_injuries_pull.py`, a timestamped snapshot of the injury report
 - `docs/decisions.md`, a running log of design choices and problems
 
 ## Plan

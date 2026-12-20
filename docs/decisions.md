@@ -63,6 +63,25 @@ Given up: the project is no longer built only on free data. The README must
 say so. There is no possessions field, so possessions are estimated from box
 score totals.
 
+### 2026-12-20: A stats date is only marked done when it is complete
+The stats pull writes each game date into a temporary folder, renames it into
+place after every page is saved, then adds a `_SUCCESS` file. It skips a date
+if any game is not final. Each night it retries the last three dates.
+
+Why: a run that fails part way must not leave a date that looks finished, and
+a missed night should heal itself without anyone stepping in.
+
+Given up: a date with a late-finishing game waits until the next run.
+
+### 2026-12-20: Injury reports are saved as timestamped snapshots
+Each run saves the whole injury report as it stood at that moment.
+
+Why: the report only shows the present and cannot be pulled for a past date.
+A model may only use a snapshot taken before the game it predicts, so the
+pull time is part of the file name.
+
+Given up: there is no injury history from before the first snapshot.
+
 ---
 
 ## Open (not yet decided)

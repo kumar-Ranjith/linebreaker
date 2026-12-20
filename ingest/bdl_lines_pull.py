@@ -23,25 +23,19 @@ import argparse
 import json
 import logging
 import os
-import time
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-import requests
 from dotenv import load_dotenv
 
-BASE_URL = "https://api.balldontlie.io"
+from ingest.bdl_client import DEFAULT_SECONDS_BETWEEN_CALLS, BdlApiError, BdlClient
+
 EASTERN = ZoneInfo("America/New_York")
-DEFAULT_SECONDS_BETWEEN_CALLS = 13.0  # 5 requests per minute, with margin
 MAX_PAGES_PER_GAME = 50
 
 log = logging.getLogger("bdl_lines_pull")
-
-
-class BdlApiError(Exception):
-    """A failed call. The message never contains the key."""
 
 
 @dataclass
@@ -50,38 +44,6 @@ class RunSummary:
     calls: int = 0
     games_pulled: list[int] = field(default_factory=list)
     files_written: list[Path] = field(default_factory=list)
-
-
-class BdlClient:
-    """Thin wrapper that sends the key and spaces calls out."""
-
-    def __init__(self, api_key: str, seconds_between_calls: float, session=None, sleep=time.sleep):
-        self.api_key = api_key
-        self.seconds_between_calls = seconds_between_calls
-        self.session = session or requests.Session()
-        self.sleep = sleep
-        self.calls = 0
-
-    def get(self, name: str, path: str, params: dict | None = None) -> str:
-        """Make one call and return the raw response body as text."""
-        if self.calls > 0:
-            self.sleep(self.seconds_between_calls)
-        self.calls += 1
-
-        try:
-            response = self.session.get(
-                f"{BASE_URL}{path}",
-                params=params or {},
-                headers={"Authorization": self.api_key},
-                timeout=60,
-            )
-        except requests.RequestException as error:
-            raise BdlApiError(f"{name}: request failed ({type(error).__name__})") from None
-
-        log.info("%s: http=%s", name, response.status_code)
-        if response.status_code != 200:
-            raise BdlApiError(f"{name}: HTTP {response.status_code}")
-        return response.text
 
 
 def already_pulled(out_root: Path, game_id: int) -> bool:

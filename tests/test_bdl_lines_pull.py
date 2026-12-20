@@ -6,7 +6,8 @@ from datetime import UTC, datetime
 import pytest
 import requests
 
-from ingest.bdl_lines_pull import BdlApiError, BdlClient, run
+from ingest.bdl_client import BdlApiError, BdlClient
+from ingest.bdl_lines_pull import run
 
 NOW = datetime(2026, 12, 20, 16, 0, tzinfo=UTC)
 FAKE_KEY = "not-a-real-key"
