@@ -32,6 +32,9 @@ advice and no profit claims.
 - `ingest/bdl_stats_pull.py`, the nightly pull of player game stats, which
   only marks a date done once every game is final and every page is saved
 - `ingest/bdl_injuries_pull.py`, a timestamped snapshot of the injury report
+- `transform/spark/odds_lines.py`, the Silver job for saved lines: game lines
+  and player prop lines, one row per snapshot, with the main line marked where
+  a book lists several
 - `transform/spark/player_game.py`, the first Silver job: Spark reads the raw
   stats and upserts an Apache Iceberg table (one row per player per game) in
   private object storage, which DuckDB can then read

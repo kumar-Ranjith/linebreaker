@@ -200,6 +200,27 @@ a decimal or as text is saved as null, not converted; a page that is not valid
 JSON is read as zero rows; a row the source later removes stays in Silver,
 because MERGE never deletes.
 
+### 2026-12-20: Silver tables for The Odds API lines
+Two Iceberg tables hold the saved lines. `odds_game_line` has one row per
+game, book, market, outcome and snapshot. `odds_prop_line` has one row per
+game, book, market, player, line and snapshot, with the over and under prices
+side by side. Teams and players are still names; matching them to ids is the
+next step.
+
+- The snapshot time is part of each key, so a later pull of the same game is
+  a new row and never overwrites an earlier one. The response does not carry
+  its own pull time, so the time is read from the file path.
+- One book lists a ladder of lines for each player (in the first real file,
+  738 lines for 110 players). Every line is kept, and `is_main_line` marks the
+  one priced closest to even. On the first day this matched another book's
+  single line for 102 of 110 players and was one point away for the rest.
+- The same book listed a line twice at different prices for two players. The
+  copies are paired in the order listed and the pair closest to even is kept.
+
+Problem met: MERGE refused to run because the snapshot time, which is in the
+match condition, came from `input_file_name()`, and Spark treats that as
+non-deterministic. The hidden `_metadata.file_path` column gives the same path
+and is deterministic.
 ### 2026-12-20: Problem: the injury snapshot was rate limited and nobody was told
 On the first run of the new lines job, the injury snapshot got HTTP 429 (too
 many requests) and saved nothing. Each script waits between its own calls, but
