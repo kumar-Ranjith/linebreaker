@@ -31,14 +31,18 @@ class FakeSession:
     def __init__(self, balance):
         self.balance = balance
         self.calls = []
+        self.params = []
 
     def get(self, url, params, timeout):
         self.calls.append(url)
+        self.params.append(dict(params))
         if url.endswith("/events"):
             return FakeResponse(EVENTS, self.balance, 0)
         if url.endswith("/odds") and "/events/" not in url:
-            self.balance -= 3
-            return FakeResponse([], self.balance, 3)
+            # One credit per market per region, like the real API.
+            cost = len(params["markets"].split(","))
+            self.balance -= cost
+            return FakeResponse([], self.balance, cost)
         self.balance -= 1
         return FakeResponse({"bookmakers": []}, self.balance, 1)
 
@@ -58,15 +62,29 @@ def test_pulls_game_lines_and_props_for_games_in_window(tmp_path):
 
     assert summary.status == "ok"
     assert summary.events_pulled == ["early", "late"]
-    assert summary.credits_spent == 5  # 3 for game lines, 1 per game for props
+    # 3 for game lines, 1 for the exchanges moneyline, 1 per game for props
+    assert summary.credits_spent == 6
     names = sorted(path.name for path in summary.files_written)
     assert names == [
         "events_160000Z.json",
+        "exchange_odds_160000Z.json",
         "game_odds_160000Z.json",
         "player_points_early_160000Z.json",
         "player_points_late_160000Z.json",
     ]
     assert all(path.parent.name == "date=2026-12-20" for path in summary.files_written)
+
+
+def test_exchanges_call_asks_for_the_moneyline_only(tmp_path):
+    # Each extra market or region costs a credit, so this call stays small.
+    session = FakeSession(balance=500)
+
+    run(make_client(session), tmp_path, window_hours=24, now=NOW)
+
+    exchange_calls = [p for p in session.params if p.get("regions") == "us_ex"]
+    assert len(exchange_calls) == 1
+    assert exchange_calls[0]["markets"] == "h2h"
+    assert exchange_calls[0]["eventIds"] == "early,late"
 
 
 def test_window_limits_which_games_are_pulled(tmp_path):
@@ -97,15 +115,15 @@ def test_stops_cleanly_when_credits_start_below_floor(tmp_path):
 
 
 def test_stops_part_way_when_balance_drops_below_floor(tmp_path):
-    # 63 credits: game lines cost 3 and leave 60, one props call leaves 59,
-    # so the second props call must not happen.
-    session = FakeSession(balance=63)
+    # 64 credits: game lines cost 3 and the exchanges call 1, leaving 60. One
+    # props call leaves 59, so the second props call must not happen.
+    session = FakeSession(balance=64)
 
     summary = run(make_client(session, floor=60), tmp_path, window_hours=24, now=NOW)
 
     assert summary.status == "stopped_at_floor"
     assert summary.events_pulled == ["early"]
-    assert len(session.paid_calls) == 2
+    assert len(session.paid_calls) == 3
     assert summary.credits_remaining == 59
 
 

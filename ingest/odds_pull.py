@@ -6,7 +6,12 @@ What one run does, in order:
 2. Picks the games that tip off inside the pull window and have not been
    pulled before. If there are none, it stops without spending credits.
 3. Pulls moneyline, spread and total for those games in one call (3 credits).
-4. Pulls player points props for each of those games (1 credit per game).
+4. Pulls the moneyline for the same games from the exchanges region, which
+   includes the prediction markets Kalshi and Polymarket (1 credit).
+5. Pulls player points props for each of those games (1 credit per game).
+
+A call costs one credit per market per region, which is why the exchanges call
+asks for the moneyline only.
 
 Every response is saved unchanged as raw JSON under
 ``<out>/date=YYYY-MM-DD/`` where the date is the UTC date of the pull.
@@ -36,6 +41,8 @@ BASE_URL = "https://api.the-odds-api.com/v4/sports/basketball_nba"
 GAME_MARKETS = "h2h,spreads,totals"
 PROP_MARKETS = "player_points"
 REGION = "us"
+EXCHANGE_REGION = "us_ex"  # exchanges and prediction markets
+EXCHANGE_MARKETS = "h2h"
 DEFAULT_CREDIT_FLOOR = 60
 
 log = logging.getLogger("odds_pull")
@@ -185,7 +192,20 @@ def run(
         )
         save(f"game_odds_{stamp}.json", game_body)
 
-        # 4. Points props, one call per game.
+        # 4. Moneyline from the exchanges region for the same games, one call.
+        exchange_body = client.get(
+            "exchange_odds",
+            "/odds",
+            {
+                "regions": EXCHANGE_REGION,
+                "markets": EXCHANGE_MARKETS,
+                "oddsFormat": "american",
+                "eventIds": ",".join(event_ids),
+            },
+        )
+        save(f"exchange_odds_{stamp}.json", exchange_body)
+
+        # 5. Points props, one call per game.
         for event_id in event_ids:
             props_body = client.get(
                 f"player_points {event_id}",

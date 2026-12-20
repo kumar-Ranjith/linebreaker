@@ -126,6 +126,18 @@ response was too small to show it.
 Fix: game odds use the same cursor loop as every other paged call, and each
 page is saved as its own file. A test now serves game odds in three pages.
 
+### 2026-12-20: Prediction markets are saved next to the sportsbooks
+The odds pull makes one extra call for the exchanges region of The Odds API,
+which carries Kalshi and Polymarket, and saves their moneylines.
+
+Why: prediction market prices are a second public reference for win
+probability, alongside sportsbook moneylines. A test call returned both for
+all ten games that day.
+
+Given up: one more credit per paid run. Only the moneyline is requested from
+that region, because every extra market costs another credit; their spreads
+and totals are not saved from this source.
+
 ---
 
 ## Open (not yet decided)
