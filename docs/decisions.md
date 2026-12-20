@@ -233,6 +233,70 @@ than a minute in total. Any other error still fails at once. The workflow now
 ends with a step that fails the run if a balldontlie step failed, after the
 files that were saved have been committed, so a failure sends a notification.
 
+### 2026-12-20: Sportsbook names are matched to ids by a name key, never by a guess
+The Odds API gives team and player names; the rest of the lake uses
+balldontlie ids. Two lookup tables connect them: one from an event to a game
+(same home team, same away team, same US Eastern date) and one from a player
+name to a player id.
+
+A player name is reduced to a key: lower case, no accents, no punctuation, no
+Jr or III. That matched 115 of the 118 names on the first day. The other three
+were short names (Ace, Alex, Herb) and sit in a small hand-kept alias list. If
+two players share a key, the one who has played for a team in that game wins.
+If that does not settle it, the id is left empty and the name is logged.
+
+Why not fuzzy matching: a near-miss match would attach one player's line to
+another player's stats without any error. An empty id is visible and gets
+fixed with one alias line. The job fails if more than 5% of names are empty.
+
+### 2026-12-20: Possessions are estimated from the box score
+balldontlie has no possessions field, so team rows carry an estimate:
+FGA + 0.44 x FTA - OREB + TOV. The game figure is the average of the two
+teams' estimates, and offensive and defensive ratings are points per 100 of
+those. Across this season's 415 games the estimate averages about 100 per
+team in regulation, and the two teams in a game differ by about 2.5.
+
+Team rows are summed from player rows, not read from a separate endpoint.
+Summed points equal the final score in all 830 team rows so far, which is now
+a nightly check.
+
+### 2026-12-20: Injury reports keep every snapshot
+One row per player per snapshot, with the snapshot time in the key. Only a
+plain "Out" status sets `is_out`; Doubtful and Questionable do not. The
+original status and return date text are kept next to the typed columns.
+
+### 2026-12-20: Nightly checks fail the run
+After the Silver load, a job counts rows that break a rule: more than one row
+per key, a player who played with no points, team points that do not match
+the final score, a line saved after tip-off, and others. Any count above zero
+fails the workflow run.
+
+Why: the edge case tests showed that a change in the source format would turn
+some values into nulls without an error. A check that fails loudly is the
+guard against loading that quietly.
+
+### 2026-12-20: Three past seasons are backfilled a bit each night
+The model needs more history than one season. The 2023, 2024 and 2025 seasons
+are pulled by a job that works to a time budget (40 minutes a night), newest
+season first, and carries on where it stopped. It reuses the nightly pull's
+per-date code, so a date is only marked done when every page is saved.
+
+Why not one long run: at the trial rate limit the three seasons need about
+ten hours of calls, more than one workflow run allows. On a night when older
+dates were saved, the Silver jobs load every date, not just the last five.
+
+### 2026-12-20: What balldontlie's terms allow
+Read on 2026-12-20 at balldontlie.io/terms (dated the same day). Section 6
+lets a subscriber store, analyse, publish and distribute the data, use it for
+"model training, evaluation and backtesting", and keep using data already
+downloaded after a subscription ends. No credit is required. The data may not
+be described as official league data, and API keys may not be shared.
+
+Decision: subscribe to the ALL-STAR tier (stats, games and injuries; no odds)
+when the trial ends. Raw data still stays out of this repo: The Odds API does
+not allow its raw data to be redistributed, and one rule for both sources is
+simpler to keep than two.
+
 ---
 
 ## Open (not yet decided)
@@ -242,7 +306,7 @@ files that were saved have been committed, so a failure sends a notification.
    scheduling. Whether Airflow stays as a local demo of the same tasks.
 3. **Cloud home for the warehouse.** MotherDuck, or the DuckDB file kept in
    the private repo.
-4. **Training history.** Pull two prior seasons as well as the current one.
+4. Decided 2026-12-20: three prior seasons are backfilled, see above.
 5. **Live and backtest predictions.** A `prediction_mode` column on
    `fct_prediction`, with the two reported separately. Only predictions saved
    before tip count as live.

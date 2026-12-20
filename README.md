@@ -1,7 +1,8 @@
 # LineBreaker
 
-**Status: in development.** The repo setup and the daily odds pull script are
-in place. Nothing else below the "Plan" heading is built yet.
+**Status: in development.** Data collection and the Silver layer run nightly
+in the cloud. The Gold layer, the models and the results are not built yet;
+see the plan below. There are no results to report so far.
 
 ## The question
 
@@ -32,6 +33,8 @@ advice and no profit claims.
 - `ingest/bdl_stats_pull.py`, the nightly pull of player game stats, which
   only marks a date done once every game is final and every page is saved
 - `ingest/bdl_injuries_pull.py`, a timestamped snapshot of the injury report
+- `ingest/bdl_backfill.py`, a backfill of past seasons that works to a time
+  budget each night and carries on where it stopped
 - `transform/spark/odds_lines.py`, the Silver job for saved lines: game lines
   and player prop lines, one row per snapshot, with the main line marked where
   a book lists several
@@ -40,6 +43,15 @@ advice and no profit claims.
   private object storage, which DuckDB can then read
 - `transform/spark/game.py`, the Silver job for games (tip time, final
   score) and teams
+- `transform/spark/team_game.py`, team totals per game summed from player
+  rows, with an estimate of possessions and ratings per 100 possessions
+- `transform/spark/injuries.py`, the Silver job for injury snapshots
+- `transform/spark/odds_names.py`, which matches sportsbook events and player
+  names to the ids used everywhere else, and never guesses when a name is
+  unclear
+- `transform/spark/checks.py`, nightly checks that fail the run when a Silver
+  table breaks a rule, such as two rows for one key or a player who played
+  but has no points
 - `docs/decisions.md`, a running log of design choices and problems
 
 ## Plan
@@ -49,20 +61,22 @@ The stages, in order.
 | Stage | What | State |
 |---|---|---|
 | 0 | Repo setup | In place |
-| 1 | Collect odds and NBA stats daily with GitHub Actions | In progress |
-| 2 | Silver layer: PySpark and Apache Iceberg | In progress |
+| 1 | Collect odds and NBA stats daily with GitHub Actions | Running, past seasons still backfilling |
+| 2 | Silver layer: PySpark and Apache Iceberg | Running nightly |
 | 3 | Gold layer: dbt star schema in DuckDB | Not started |
 | 4 | Player stat models | Not started |
 | 5 | Team models: total, spread, win probability | Not started |
 | 6 | Nightly automation with Airflow | Not started |
 | 7 | Results and write-up | Not started |
 
-### Planned line data coverage
+### Line data coverage
 
-The free tier of The Odds API limits which sportsbook lines can be saved. The
-plan is to save game lines (moneyline, spread, total) and player points props
-only. Every other stat will be scored against the baseline and the actual
-result, with no sportsbook comparison.
+Lines come from the free plan of The Odds API, which limits what can be
+saved: game lines (moneyline, spread, total) and player points props from
+sportsbooks, plus moneylines from the prediction markets Kalshi and
+Polymarket. Every other stat will be scored against the baseline and the
+actual result, with no sportsbook comparison. A saved line is a snapshot from
+before tip-off, up to a few hours before, and not the closing line.
 
 ## Setup
 
@@ -92,7 +106,7 @@ docs/              decisions log, diagrams, result charts
 
 ## Data and credit
 
-NBA stats come from the [balldontlie API](https://www.balldontlie.io). Odds
-come from [The Odds API](https://the-odds-api.com). Neither source's data is
-committed to this repo or redistributed. Only aggregate results, such as
+NBA stats come from the [balldontlie API](https://www.balldontlie.io), on a
+paid subscription. Odds come from [The Odds API](https://the-odds-api.com).
+Neither source's data is committed to this repo or redistributed. Only aggregate results, such as
 error metrics and charts, are published.
