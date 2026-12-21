@@ -17,6 +17,7 @@ ALIASES = {
     "ace bailey": "airious bailey",
     "alex sarr": "alexandre sarr",
     "herb jones": "herbert jones",
+    "nic claxton": "nicolas claxton",
 }
 
 

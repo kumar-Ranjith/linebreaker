@@ -55,6 +55,7 @@ def test_suffix_in_the_middle_of_a_name_is_kept():
 
 def test_alias_turns_a_short_name_into_the_full_one():
     assert player_key("Herb Jones") == name_key("Herbert Jones")
+    assert player_key("Nic Claxton") == name_key("Nicolas Claxton")
     assert player_key("Ace Bailey") == name_key("Airious Bailey")
     assert player_key("Alex Sarr") == name_key("Alexandre Sarr")
 
