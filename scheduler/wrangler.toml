@@ -1,0 +1,25 @@
+# A Cloudflare Worker that starts the GitHub Actions workflows on time.
+# GitHub's own cron started the half-hourly lines job once in seven hours,
+# so the schedule lives here and GitHub only does the work.
+name = "linebreaker-scheduler"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+# It only runs on a schedule, so it gets no public web address.
+workers_dev = false
+preview_urls = false
+
+[triggers]
+# Lines: every half hour from 15:07 to 04:37 UTC. Stats: 10:23 UTC.
+crons = ["7,37 0-4,15-23 * * *", "23 10 * * *"]
+
+[vars]
+GITHUB_REPO = "kumar-Ranjith/linebreaker-data"
+GITHUB_REF = "main"
+
+[observability]
+enabled = true
+
+# Secrets, set with `wrangler secret put <NAME>`, never written here:
+#   GITHUB_TOKEN   fine-grained token, Actions read and write on the data repo
+#   ODDS_API_KEY   optional. If set, a lines run is only started when a game
+#                  tips soon. If not set, every half-hour start runs.

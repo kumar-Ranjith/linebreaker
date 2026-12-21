@@ -46,3 +46,8 @@ derby.log
 
 # Local notes: never committed
 *.local.md
+
+# Cloudflare Worker
+.wrangler/
+node_modules/
+.dev.vars
