@@ -5,8 +5,14 @@
 score. ``team`` has one row per team, taken from the team details that come
 attached to every game.
 
+Games come from two kinds of raw file: the nightly stats pull, which only
+holds finished dates, and the schedule pull, which holds today's and the next
+few days' games before they are played. So the table has upcoming games too,
+with ``is_final`` false.
+
 Both tables are upserted with MERGE, so a rerun changes nothing and a game
-whose score or status changed is updated in place.
+whose score or status changed is updated in place. A finished game is never
+overwritten by an older, unfinished copy of itself.
 
 Run it:
 
@@ -94,10 +100,35 @@ CREATE TABLE IF NOT EXISTS {TEAM_TABLE} (
 """
 
 
-def read_raw(spark: SparkSession, folders: list[Path]) -> DataFrame:
+# The part of a schedule file's path that says when it was pulled. As text it
+# sorts in time order.
+SCHEDULE_PULL = r"schedule/date=\d{4}-\d{2}-\d{2}/games_\d{6}Z"
+
+
+def schedule_files(raw_root: Path, since: date | None = None) -> list[Path]:
+    """Schedule pull files, optionally only from a pull date on."""
+    files = []
+    for path in sorted((raw_root / "schedule").glob("date=*/games_*.json.gz")):
+        try:
+            pulled = date.fromisoformat(path.parent.name.split("=")[1])
+        except ValueError:
+            log.warning("skipping folder with an unreadable date: %s", path.parent.name)
+            continue
+        if since is None or pulled >= since:
+            files.append(path)
+    return files
+
+
+def read_raw(
+    spark: SparkSession, folders: list[Path], schedule: list[Path] | None = None
+) -> DataFrame:
+    """One row per game per file, with the path of the file it came from."""
     paths = [str(folder / "games.json.gz") for folder in folders]
+    paths += [str(path) for path in schedule or []]
     raw = spark.read.schema(RAW_SCHEMA).option("multiLine", "true").json(paths)
-    return raw.select(F.explode("data").alias("g")).select("g.*")
+    return raw.select(
+        F.explode("data").alias("g"), F.col("_metadata.file_path").alias("source_file")
+    ).select("g.*", "source_file")
 
 
 def _newest_per_key(frame: DataFrame, key: str, order: str) -> DataFrame:
@@ -106,6 +137,8 @@ def _newest_per_key(frame: DataFrame, key: str, order: str) -> DataFrame:
 
 
 def transform_games(games: DataFrame, loaded_at: datetime) -> DataFrame:
+    if "source_file" not in games.columns:
+        games = games.withColumn("source_file", F.lit(""))
     shaped = games.where(F.col("id").isNotNull()).select(
         F.col("id").alias("game_id"),
         # try_cast gives null, not an error, for a date that cannot be read.
@@ -126,9 +159,13 @@ def transform_games(games: DataFrame, loaded_at: datetime) -> DataFrame:
         F.col("home_team_score").alias("home_score"),
         F.col("visitor_team_score").alias("visitor_score"),
         F.lit(loaded_at).cast("timestamp").alias("loaded_at"),
+        F.regexp_extract("source_file", SCHEDULE_PULL, 0).alias("_pulled"),
     )
-    # The same game can appear in two pulls. Prefer the finished version.
-    return _newest_per_key(shaped, "game_id", "is_final").drop("_rank")
+    # The same game can appear in several pulls. Prefer the finished version,
+    # then the most recent schedule pull (a tip time can change).
+    best_first = Window.partitionBy("game_id").orderBy(F.desc("is_final"), F.desc("_pulled"))
+    best = shaped.withColumn("_rank", F.row_number().over(best_first)).where("_rank = 1")
+    return best.drop("_rank", "_pulled")
 
 
 def transform_teams(games: DataFrame, loaded_at: datetime) -> DataFrame:
@@ -150,7 +187,19 @@ def transform_teams(games: DataFrame, loaded_at: datetime) -> DataFrame:
     return _newest_per_key(teams, "team_id", "_game_id").drop("_rank", "_game_id")
 
 
-def upsert(spark: SparkSession, table: str, create_sql: str, key: str, incoming: DataFrame):
+# A night that reloads only schedule files must not replace a finished game
+# with the copy saved before it was played.
+KEEP_FINISHED = "NOT coalesce(target.is_final, false) OR source.is_final"
+
+
+def upsert(
+    spark: SparkSession,
+    table: str,
+    create_sql: str,
+    key: str,
+    incoming: DataFrame,
+    update_when: str = "true",
+):
     spark.sql("CREATE NAMESPACE IF NOT EXISTS lake.silver")
     spark.sql(create_sql)
     incoming.createOrReplaceTempView("incoming")
@@ -159,25 +208,28 @@ def upsert(spark: SparkSession, table: str, create_sql: str, key: str, incoming:
         MERGE INTO {table} AS target
         USING incoming AS source
         ON target.{key} = source.{key}
-        WHEN MATCHED THEN UPDATE SET *
+        WHEN MATCHED AND ({update_when}) THEN UPDATE SET *
         WHEN NOT MATCHED THEN INSERT *
         """
     )
 
 
 def run(spark: SparkSession, raw_root: Path, since: date | None = None) -> tuple[int, int]:
-    """Load complete raw dates. Returns the row counts of game and team."""
+    """Load complete raw dates and schedule pulls. Returns the row counts of
+    game and team."""
     spark.sql("CREATE NAMESPACE IF NOT EXISTS lake.silver")
     spark.sql(CREATE_GAME)
     spark.sql(CREATE_TEAM)
     folders = complete_dates(raw_root, since, pattern="games.json.gz")
-    if folders:
+    schedule = schedule_files(raw_root, since)
+    if folders or schedule:
         loaded_at = datetime.now(UTC).replace(tzinfo=None)
-        games = read_raw(spark, folders).cache()
-        upsert(spark, GAME_TABLE, CREATE_GAME, "game_id", transform_games(games, loaded_at))
+        games = read_raw(spark, folders, schedule).cache()
+        shaped = transform_games(games, loaded_at)
+        upsert(spark, GAME_TABLE, CREATE_GAME, "game_id", shaped, update_when=KEEP_FINISHED)
         upsert(spark, TEAM_TABLE, CREATE_TEAM, "team_id", transform_teams(games, loaded_at))
         games.unpersist()
-        log.info("merged %d raw dates", len(folders))
+        log.info("merged %d raw dates and %d schedule files", len(folders), len(schedule))
     else:
         log.info("no complete raw dates to load")
     return spark.table(GAME_TABLE).count(), spark.table(TEAM_TABLE).count()

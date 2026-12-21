@@ -33,6 +33,8 @@ advice and no profit claims.
 - `ingest/bdl_stats_pull.py`, the nightly pull of player game stats, which
   only marks a date done once every game is final and every page is saved
 - `ingest/bdl_injuries_pull.py`, a timestamped snapshot of the injury report
+- `ingest/bdl_schedule_pull.py`, the morning pull of upcoming games, so a
+  line or a prediction can be tied to a game before it is played
 - `ingest/bdl_backfill.py`, a backfill of past seasons that works to a time
   budget each night and carries on where it stopped
 - `scheduler/`, a small Cloudflare Worker that starts the GitHub Actions
@@ -57,7 +59,7 @@ advice and no profit claims.
 - `dbt/`, the Gold layer so far: a dbt project on DuckDB that reads the
   Silver tables directly and builds a star schema (team, game, date, player
   with team history, book and market dimensions; player game, team game and
-  line facts), with tests on keys, joins and market names. It is rebuilt
+  line facts; injury status before each game), with tests on keys, joins and market names. It is rebuilt
   every night after the Silver load and saved as one DuckDB file in private
   storage. It has no prediction tables yet
 - `docs/decisions.md`, a running log of design choices and problems
@@ -84,7 +86,8 @@ saved: game lines (moneyline, spread, total) and player points props from
 sportsbooks, plus moneylines from the prediction markets Kalshi and
 Polymarket. Every other stat will be scored against the baseline and the
 actual result, with no sportsbook comparison. A saved line is a snapshot from
-before tip-off, up to a few hours before, and not the closing line.
+before tip-off: 30 to 60 minutes before the first game of a slate and up to
+four hours before later games. It is not the closing line.
 
 ## Setup
 

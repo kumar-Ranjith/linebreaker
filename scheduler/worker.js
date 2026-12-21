@@ -7,9 +7,9 @@
 
 export const STATS_CRON = "23 10 * * *";
 
-// The workflow acts on games that tip within 90 minutes. The extra ten
+// The workflow acts on games that tip within 60 minutes. The extra ten
 // minutes cover the time a run takes to start.
-export const DUE_WITHIN_MINUTES = 100;
+export const DUE_WITHIN_MINUTES = 70;
 
 /** Which workflow a cron starts, and with which inputs. */
 export function planFor(cron) {

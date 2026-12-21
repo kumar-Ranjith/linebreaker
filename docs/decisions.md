@@ -378,6 +378,38 @@ most minutes counts towards team history. The stat row itself is kept in
 checks that a player's stints never overlap and that he has exactly one
 current team.
 
+### 2026-12-21: Upcoming games are pulled each morning
+The stats pull only saves a date once every game on it is final, so a game
+that had not been played was in no table. A prediction for tonight needs
+tonight's games, and a saved line needs a game to join to.
+
+A new pull saves the games of today and the next two days each morning. The
+Silver game table now holds upcoming games with `is_final` false. Two rules
+keep it correct: of several copies of one game the finished one wins, then
+the most recent schedule pull; and a finished game in the table is never
+replaced by an older, unfinished copy. The source sends a 0-0 score for a
+game not yet played, so the warehouse shows no score until a game is final.
+
+### 2026-12-21: Injury status comes from the last report before tip-off
+`fct_injury_before_game` gives, for each game, the players on the two teams
+who were in the last injury report saved before tip-off and no more than 36
+hours before it. A player not in that report was not listed as injured.
+
+Limit: reports exist only from 2026-12-20, when the project started saving
+them, and past reports cannot be pulled. The backfilled seasons have none.
+For those, who was missing has to be worked out from the box scores.
+
+### 2026-12-21: Lines are pulled 30 to 60 minutes before the first tip
+The pull was triggered when a game was within 90 minutes of tip-off. That is
+now 60, so a slate's first snapshot is taken 30 to 60 minutes before its
+first game. It costs no extra credits.
+
+Still a limit: one paid pull covers every game of the next four hours, so
+later games on a slate get a line up to four hours early. Pulling each group
+of tip times on its own, or a second time close to tip, would need more
+credits than the free plan has. Results will state the gap between snapshot
+and tip-off.
+
 ---
 
 ## Open (not yet decided)

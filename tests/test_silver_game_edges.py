@@ -285,6 +285,97 @@ def test_same_game_under_two_date_folders_is_one_row(spark, raw_root):
     assert games_in_table(spark)[1]["is_final"] is True
 
 
+# --- Upcoming games from the schedule pull ----------------------------------------
+
+UPCOMING = {
+    "status": "2026-12-22T00:10:00Z",
+    "period": 0,
+    "home_team_score": 0,
+    "visitor_team_score": 0,
+    "datetime": "2026-12-22T00:10:00.000Z",
+}
+
+
+def write_schedule(raw_root, pull_day, stamp, games):
+    path = raw_root / "schedule" / f"date={pull_day}" / f"games_{stamp}Z_p001.json.gz"
+    write_gz(path, {"data": games})
+    return path
+
+
+def test_an_upcoming_game_loads_as_not_final(spark, raw_root):
+    write_schedule(raw_root, "2026-12-21", "102301", [game_row(7, **UPCOMING)])
+
+    assert run(spark, raw_root)[0] == 1
+    game = games_in_table(spark)[7]
+    assert (game["is_final"], game["periods"], game["went_to_overtime"]) == (False, 0, False)
+    assert game["home_team_id"] is not None
+    assert game["tip_time_utc"] is not None
+
+
+def test_the_latest_schedule_pull_wins_for_a_game_not_yet_played(spark, raw_root):
+    early = game_row(7, **{**UPCOMING, "datetime": "2026-12-22T00:10:00.000Z"})
+    moved = game_row(7, **{**UPCOMING, "datetime": "2026-12-22T01:40:00.000Z"})
+    # Written in an order that differs from the pull order.
+    write_schedule(raw_root, "2026-12-21", "153000", [moved])
+    write_schedule(raw_root, "2026-12-21", "102301", [early])
+    write_schedule(raw_root, "2026-12-20", "235959", [early])
+
+    run(spark, raw_root)
+    tip = spark.table(GAME_TABLE).select(F.date_format("tip_time_utc", "HH:mm")).first()[0]
+    assert tip == "01:40"
+
+
+def test_the_finished_game_wins_over_its_schedule_copy_in_one_load(spark, raw_root):
+    write_schedule(raw_root, "2026-12-23", "102301", [game_row(7, **UPCOMING)])
+    write_games(raw_root, "2026-12-21", [game_row(7)])
+
+    assert run(spark, raw_root)[0] == 1
+    assert games_in_table(spark)[7]["is_final"] is True
+
+
+def test_a_later_load_of_only_the_schedule_does_not_undo_a_finished_game(spark, raw_root):
+    write_games(raw_root, "2026-12-01", [game_row(7)])
+    run(spark, raw_root)
+    write_schedule(raw_root, "2026-12-21", "102301", [game_row(7, **UPCOMING)])
+
+    # The stats date is older than the cut-off, so only the schedule is read.
+    run(spark, raw_root, since=date(2026, 12, 20))
+    game = games_in_table(spark)[7]
+    assert (game["is_final"], game["home_score"]) == (True, 110)
+
+
+def test_an_upcoming_game_is_updated_when_it_finishes(spark, raw_root):
+    write_schedule(raw_root, "2026-12-21", "102301", [game_row(7, **UPCOMING)])
+    run(spark, raw_root)
+    write_games(raw_root, "2026-12-21", [game_row(7)])
+
+    assert run(spark, raw_root)[0] == 1
+    game = games_in_table(spark)[7]
+    assert (game["is_final"], game["home_score"]) == (True, 110)
+
+
+def test_schedule_files_older_than_the_cut_off_are_not_read(spark, raw_root):
+    write_schedule(raw_root, "2026-12-10", "102301", [game_row(7, **UPCOMING)])
+    write_schedule(raw_root, "2026-12-21", "102301", [game_row(8, **UPCOMING)])
+
+    run(spark, raw_root, since=date(2026, 12, 20))
+    assert set(games_in_table(spark)) == {8}
+
+
+def test_a_schedule_folder_with_an_unreadable_date_is_skipped(spark, raw_root):
+    write_schedule(raw_root, "not-a-date", "102301", [game_row(7, **UPCOMING)])
+    write_schedule(raw_root, "2026-12-21", "102301", [game_row(8, **UPCOMING)])
+
+    run(spark, raw_root)
+    assert set(games_in_table(spark)) == {8}
+
+
+def test_teams_are_loaded_from_schedule_files_alone(spark, raw_root):
+    write_schedule(raw_root, "2026-12-21", "102301", [game_row(7, **UPCOMING)])
+
+    assert run(spark, raw_root) == (1, 2)
+
+
 def test_game_missing_one_side_keeps_the_other(spark):
     games = shape_games(spark, [game_row(1, home_team=None)])
     teams = shape_teams(spark, [game_row(1, home_team=None)])

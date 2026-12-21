@@ -39,11 +39,11 @@ test("a game inside the window is due", () => {
 });
 
 test("a game exactly at the edge of the window is due", () => {
-  assert.equal(gameDueSoon([event("2026-12-22T01:17:00Z")], NOW), true);
+  assert.equal(gameDueSoon([event("2026-12-22T00:47:00Z")], NOW), true);
 });
 
 test("a game just past the window is not due", () => {
-  assert.equal(gameDueSoon([event("2026-12-22T01:18:00Z")], NOW), false);
+  assert.equal(gameDueSoon([event("2026-12-22T00:48:00Z")], NOW), false);
 });
 
 test("a game that has already tipped is not due", () => {

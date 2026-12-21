@@ -213,3 +213,30 @@ models:
       - name: snapshot_ts
         data_tests:
           - not_null
+
+  - name: fct_injury_before_game
+    description: One row per injured player per game, from the last report before tip-off.
+    data_tests:
+      - unique_key_combination:
+          arguments:
+            columns: [game_id, player_id]
+    columns:
+      - name: game_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_game')
+                field: game_id
+      - name: player_id
+        data_tests:
+          - not_null
+      - name: team_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_team')
+                field: team_id
+      - name: minutes_before_tip
+        data_tests:
+          - not_null
