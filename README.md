@@ -35,6 +35,8 @@ advice and no profit claims.
 - `ingest/bdl_injuries_pull.py`, a timestamped snapshot of the injury report
 - `ingest/bdl_backfill.py`, a backfill of past seasons that works to a time
   budget each night and carries on where it stopped
+- `scheduler/`, a small Cloudflare Worker that starts the GitHub Actions
+  workflows on time, because GitHub's own cron skipped most starts
 - `transform/spark/odds_lines.py`, the Silver job for saved lines: game lines
   and player prop lines, one row per snapshot, with the main line marked where
   a book lists several
@@ -89,6 +91,7 @@ pip install -e ".[dev,spark,warehouse]"   # Spark needs Java 17
 pre-commit install
 cp .env.example .env    # then add your own Odds API key
 pytest
+(cd scheduler && node --test)    # tests for the scheduler Worker, needs Node
 ```
 
 ## Folders
@@ -99,6 +102,7 @@ transform/spark/   bronze to silver jobs
 dbt/               star schema, tests, docs
 models/            training and prediction code
 dags/              Airflow DAG
+scheduler/         Cloudflare Worker that starts the workflows (JavaScript)
 scripts/           one-off and reporting scripts
 tests/             pytest
 docs/              decisions log, diagrams, result charts

@@ -297,6 +297,25 @@ when the trial ends. Raw data still stays out of this repo: The Odds API does
 not allow its raw data to be redistributed, and one rule for both sources is
 simpler to keep than two.
 
+### 2026-12-21: Problem: GitHub's cron skipped most scheduled starts
+The lines job was set to start every half hour so that each game's line is
+saved close to tip-off. On the first evening GitHub made one scheduled start
+out of about fifteen, and one game got no line at all. The nightly stats job
+had also started five hours late.
+
+Fix: the schedule moved out of GitHub. A small Cloudflare Worker
+(`scheduler/`) runs on Cloudflare's cron and asks GitHub to start each
+workflow through its API. GitHub still does all the work; only the clock
+changed. A test start from the Worker reached GitHub within a minute.
+
+The Worker holds a GitHub token that can do one thing: start workflows on the
+data repo. GitHub's own cron stays on the stats job as a later backup, which
+skips the backfill so it cannot run twice in a night.
+
+Still open: each half-hour start uses about two Actions minutes even when no
+game is close. The Worker can skip those starts by first asking The Odds API
+whether a game tips soon, but that needs a second key stored on Cloudflare.
+
 ---
 
 ## Open (not yet decided)
