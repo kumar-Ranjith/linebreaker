@@ -57,8 +57,9 @@ advice and no profit claims.
 - `dbt/`, the Gold layer so far: a dbt project on DuckDB that reads the
   Silver tables directly and builds a star schema (team, game, date, player
   with team history, book and market dimensions; player game, team game and
-  line facts), with tests on keys, joins and market names. It is built by
-  hand for now, not yet in the nightly run, and has no prediction tables yet
+  line facts), with tests on keys, joins and market names. It is rebuilt
+  every night after the Silver load and saved as one DuckDB file in private
+  storage. It has no prediction tables yet
 - `docs/decisions.md`, a running log of design choices and problems
 
 ## Plan
@@ -70,7 +71,7 @@ The stages, in order.
 | 0 | Repo setup | In place |
 | 1 | Collect odds and NBA stats daily with GitHub Actions | Running, past seasons still backfilling |
 | 2 | Silver layer: PySpark and Apache Iceberg | Running nightly |
-| 3 | Gold layer: dbt star schema in DuckDB | In progress: star schema built, not yet nightly |
+| 3 | Gold layer: dbt star schema in DuckDB | In progress: star schema builds nightly; docs and fantasy scoring left |
 | 4 | Player stat models | Not started |
 | 5 | Team models: total, spread, win probability | Not started |
 | 6 | Nightly automation with Airflow | Not started |
