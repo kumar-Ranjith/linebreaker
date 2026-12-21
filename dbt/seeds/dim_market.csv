@@ -1,0 +1,17 @@
+market_key,level,stat,has_line_data
+h2h,team,win,true
+spreads,team,margin,true
+totals,team,total_points,true
+player_points,player,pts,true
+player_rebounds,player,reb,false
+player_assists,player,ast,false
+player_threes,player,fg3m,false
+player_steals,player,stl,false
+player_blocks,player,blk,false
+player_turnovers,player,tov,false
+player_points_rebounds_assists,player,pts+reb+ast,false
+player_points_rebounds,player,pts+reb,false
+player_points_assists,player,pts+ast,false
+player_rebounds_assists,player,reb+ast,false
+player_fantasy_draftkings,player,draftkings_points,false
+player_fantasy_fanduel,player,fanduel_points,false

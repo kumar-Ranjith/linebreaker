@@ -1,0 +1,215 @@
+version: 2
+
+# Keys are unique and filled in, every id points at a row in its dimension,
+# and market keys are from the known list.
+models:
+  - name: dim_team
+    description: One row per NBA team.
+    columns:
+      - name: team_id
+        data_tests:
+          - unique
+          - not_null
+
+  - name: dim_game
+    description: One row per game, with tip time and final score.
+    columns:
+      - name: game_id
+        data_tests:
+          - unique
+          - not_null
+      - name: home_team_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_team')
+                field: team_id
+      - name: away_team_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_team')
+                field: team_id
+      - name: game_date
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+
+  - name: dim_date
+    description: One row per calendar day in the range of games.
+    columns:
+      - name: date_day
+        data_tests:
+          - unique
+          - not_null
+
+  - name: dim_player
+    description: One row per player per stint with a team (type 2 history).
+    columns:
+      - name: player_team_key
+        data_tests:
+          - unique
+          - not_null
+      - name: player_id
+        data_tests:
+          - not_null
+      - name: team_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_team')
+                field: team_id
+      - name: valid_from
+        data_tests:
+          - not_null
+
+  - name: dim_book
+    description: One row per sportsbook or prediction market.
+    columns:
+      - name: book_key
+        data_tests:
+          - unique
+          - not_null
+
+  - name: fct_player_game
+    description: One row per player per game.
+    data_tests:
+      - unique_key_combination:
+          arguments:
+            columns: [player_id, game_id]
+    columns:
+      - name: player_id
+        data_tests:
+          - not_null
+      - name: game_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_game')
+                field: game_id
+      - name: team_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_team')
+                field: team_id
+
+  - name: fct_team_game
+    description: One row per team per game, with estimated possessions.
+    data_tests:
+      - unique_key_combination:
+          arguments:
+            columns: [team_id, game_id]
+    columns:
+      - name: team_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_team')
+                field: team_id
+      - name: game_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_game')
+                field: game_id
+
+  - name: fct_game_line
+    description: One row per game line per book per snapshot.
+    data_tests:
+      - old_line_without_game
+      - unique_key_combination:
+          arguments:
+            columns: [event_id, book_key, market_key, outcome_side, snapshot_ts]
+    columns:
+      - name: game_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_game')
+                field: game_id
+      - name: market_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_market')
+                field: market_key
+
+          - accepted_values:
+              arguments:
+                values: ['h2h', 'spreads', 'totals']
+      - name: book_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_book')
+                field: book_key
+      - name: outcome_side
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['home', 'away', 'over', 'under']
+      - name: team_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_team')
+                field: team_id
+      - name: price
+        data_tests:
+          - not_null
+      - name: snapshot_ts
+        data_tests:
+          - not_null
+
+  - name: fct_player_prop_line
+    description: One row per player prop line per book per snapshot.
+    data_tests:
+      - old_line_without_game
+      - unique_key_combination:
+          arguments:
+            columns: [event_id, book_key, market_key, player_name, line, snapshot_ts]
+    columns:
+      - name: game_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_game')
+                field: game_id
+      - name: market_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_market')
+                field: market_key
+
+          - accepted_values:
+              arguments:
+                values: ['player_points']
+      - name: book_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_book')
+                field: book_key
+      - name: line
+        data_tests:
+          - not_null
+      - name: snapshot_ts
+        data_tests:
+          - not_null

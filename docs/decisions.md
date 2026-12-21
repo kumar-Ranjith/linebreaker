@@ -346,6 +346,38 @@ The storage keys reach dbt through environment variables whose names start
 with `DBT_ENV_SECRET_`, which dbt keeps out of its logs. `profiles.yml` is
 in the repo and holds no values.
 
+### 2026-12-21: The star schema, and how player team history is built
+The Gold layer has six dimensions (team, game, date, player, book, market)
+and four facts so far (player game, team game, game line, player prop line).
+The prediction facts come with the models.
+
+`dim_player` keeps team history as one row per stint with a team, with
+`valid_from` and `valid_to` dates (a type 2 history). The source has no trade
+log, so stints are worked out from the games: a new stint starts whenever a
+player's team differs from his previous game. 15 of 540 players have changed
+teams this season.
+
+`dim_market` is a small hand-kept seed file. The line facts are keyed by
+`market_key`, so a new market is a new row there and a key in the pull
+settings, not a new pipeline.
+
+A line is saved before its game is played, and a game only reaches the lake
+once it is final. So the line facts keep rows whose `game_id` is still empty,
+and a test fails only when a line is more than four days old and still has no
+game.
+
+### 2026-12-21: Problem: one player listed for two teams on the same day
+Building the team history showed a player with four stints in two months. On
+one date the source listed him twice: in the game he played, and as a
+did-not-play row in his former team's box score. That one extra row split his
+history into two short, false stints.
+
+Fix: when a player has more than one row on a date, only the row with the
+most minutes counts towards team history. The stat row itself is kept in
+`fct_player_game`, where it has no minutes and changes no totals. A test
+checks that a player's stints never overlap and that he has exactly one
+current team.
+
 ---
 
 ## Open (not yet decided)

@@ -1,0 +1,22 @@
+version: 2
+
+seeds:
+  - name: dim_market
+    description: >
+      Every market the project predicts. Adding a market means adding a row
+      here and a key to the pull settings, not a new pipeline. has_line_data
+      says whether sportsbook lines are saved for it.
+    config:
+      schema: marts
+      column_types:
+        has_line_data: boolean
+    columns:
+      - name: market_key
+        data_tests:
+          - unique
+          - not_null
+      - name: level
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['player', 'team']
