@@ -1,0 +1,22 @@
+name: linebreaker
+version: "0.1.0"
+profile: linebreaker
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+target-path: target
+clean-targets: ["target", "dbt_packages"]
+
+# Staging models are views straight over the Silver Iceberg tables: they only
+# rename and pick columns. Marts are tables, so the finished warehouse file
+# can be read without access to the lake.
+models:
+  linebreaker:
+    staging:
+      +materialized: view
+      +schema: staging
+    marts:
+      +materialized: table
+      +schema: marts

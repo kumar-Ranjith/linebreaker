@@ -1,0 +1,115 @@
+version: 2
+
+# One row per key in every staging model, and no key column is empty.
+models:
+  - name: stg_team
+    columns:
+      - name: team_id
+        data_tests:
+          - not_null
+          - unique
+  - name: stg_game
+    columns:
+      - name: game_id
+        data_tests:
+          - not_null
+          - unique
+  - name: stg_player_game
+    data_tests:
+      - unique_key_combination:
+          arguments:
+            columns: [player_id, game_id]
+    columns:
+      - name: player_id
+        data_tests:
+          - not_null
+      - name: game_id
+        data_tests:
+          - not_null
+  - name: stg_team_game
+    data_tests:
+      - unique_key_combination:
+          arguments:
+            columns: [team_id, game_id]
+    columns:
+      - name: team_id
+        data_tests:
+          - not_null
+      - name: game_id
+        data_tests:
+          - not_null
+  - name: stg_injury_snapshot
+    data_tests:
+      - unique_key_combination:
+          arguments:
+            columns: [player_id, snapshot_ts]
+    columns:
+      - name: player_id
+        data_tests:
+          - not_null
+      - name: snapshot_ts
+        data_tests:
+          - not_null
+  - name: stg_odds_game_line
+    data_tests:
+      - unique_key_combination:
+          arguments:
+            columns: [event_id, book_key, market_key, outcome_name, snapshot_ts]
+    columns:
+      - name: event_id
+        data_tests:
+          - not_null
+      - name: book_key
+        data_tests:
+          - not_null
+      - name: market_key
+        data_tests:
+          - not_null
+      - name: outcome_name
+        data_tests:
+          - not_null
+      - name: snapshot_ts
+        data_tests:
+          - not_null
+  - name: stg_odds_prop_line
+    data_tests:
+      - unique_key_combination:
+          arguments:
+            columns: [event_id, book_key, market_key, player_name, line, snapshot_ts]
+    columns:
+      - name: event_id
+        data_tests:
+          - not_null
+      - name: book_key
+        data_tests:
+          - not_null
+      - name: market_key
+        data_tests:
+          - not_null
+      - name: player_name
+        data_tests:
+          - not_null
+      - name: line
+        data_tests:
+          - not_null
+      - name: snapshot_ts
+        data_tests:
+          - not_null
+  - name: stg_odds_event_map
+    columns:
+      - name: event_id
+        data_tests:
+          - not_null
+          - unique
+  - name: stg_odds_player_map
+    data_tests:
+      - unique_key_combination:
+          arguments:
+            columns: [event_id, player_name]
+    columns:
+      - name: event_id
+        data_tests:
+          - not_null
+      - name: player_name
+        data_tests:
+          - not_null

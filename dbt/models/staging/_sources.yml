@@ -1,0 +1,19 @@
+version: 2
+
+# The Silver layer: Apache Iceberg tables written by the Spark jobs in
+# transform/spark. DuckDB reads each one with iceberg_scan. SILVER_ROOT is a
+# local folder or an s3:// path and ends in /silver.
+sources:
+  - name: silver
+    meta:
+      external_location: "iceberg_scan('{{ env_var('SILVER_ROOT') }}/{name}')"
+    tables:
+      - name: team
+      - name: game
+      - name: player_game
+      - name: team_game
+      - name: injury_snapshot
+      - name: odds_game_line
+      - name: odds_prop_line
+      - name: odds_event_map
+      - name: odds_player_map

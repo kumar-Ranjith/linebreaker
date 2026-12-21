@@ -321,6 +321,31 @@ Cloudflare as an encrypted Worker secret, a third place next to the local
 `.env` and the GitHub secrets. The Worker has no public address and logs only
 an HTTP status, never the request URL.
 
+### 2026-12-21: The DuckDB warehouse is a file in private object storage
+The Gold layer is one DuckDB file, built by dbt each night inside the
+workflow run and stored in the same private bucket as the Silver tables.
+The other choice was MotherDuck, a hosted DuckDB.
+
+Why the file: the data is small (about 100,000 player rows over four
+seasons), so a full rebuild takes seconds. It adds no new service, account or
+key, which matters for the weeks the pipeline runs unattended. And a failed
+build leaves the previous file in place. MotherDuck would give a web query
+page and no upload step; moving there later only needs the file loaded.
+
+One thing a rebuild cannot recreate is a saved prediction. Predictions will
+be written as append-only files in object storage first, and the warehouse
+will read them from there.
+
+### 2026-12-21: dbt reads Silver through iceberg_scan
+dbt sources point at the Iceberg tables with DuckDB's `iceberg_scan`, so there
+is no copy step between Spark and dbt. Staging models are views that only
+pick and rename columns. Marts will be tables, so the finished file can be
+read without access to the lake.
+
+The storage keys reach dbt through environment variables whose names start
+with `DBT_ENV_SECRET_`, which dbt keeps out of its logs. `profiles.yml` is
+in the repo and holds no values.
+
 ---
 
 ## Open (not yet decided)
@@ -328,8 +353,7 @@ an HTTP status, never the request URL.
 1. Decided 2026-12-20, see "The Odds API is the line source" above.
 2. **Scheduler.** With the pipeline in the cloud, GitHub Actions does the
    scheduling. Whether Airflow stays as a local demo of the same tasks.
-3. **Cloud home for the warehouse.** MotherDuck, or the DuckDB file kept in
-   the private repo.
+3. Decided 2026-12-21: the DuckDB warehouse is a file in object storage, see above.
 4. Decided 2026-12-20: three prior seasons are backfilled, see above.
 5. **Live and backtest predictions.** A `prediction_mode` column on
    `fct_prediction`, with the two reported separately. Only predictions saved

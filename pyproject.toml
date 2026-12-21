@@ -27,6 +27,7 @@ spark = [
 # Reading the lake and building the warehouse.
 warehouse = [
     "duckdb>=2,<3",
+    "dbt-duckdb>=1.12,<2",
 ]
 
 [tool.setuptools]

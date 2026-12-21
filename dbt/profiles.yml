@@ -1,0 +1,28 @@
+# No secrets in this file. Every value comes from the environment;
+# scripts/run_dbt.py sets them from .env or from the workflow's secrets.
+#
+#   dev  reads Silver from a local folder (SILVER_ROOT=/path/to/warehouse/silver)
+#   r2   reads Silver from the private object storage bucket
+linebreaker:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('WAREHOUSE_PATH') }}"
+      threads: 2
+      extensions:
+        - iceberg
+    r2:
+      type: duckdb
+      path: "{{ env_var('WAREHOUSE_PATH') }}"
+      threads: 2
+      extensions:
+        - httpfs
+        - iceberg
+      secrets:
+        - type: s3
+          key_id: "{{ env_var('DBT_ENV_SECRET_R2_ACCESS_KEY_ID') }}"
+          secret: "{{ env_var('DBT_ENV_SECRET_R2_SECRET_ACCESS_KEY') }}"
+          endpoint: "{{ env_var('R2_ENDPOINT_HOST') }}"
+          url_style: path
+          region: auto
