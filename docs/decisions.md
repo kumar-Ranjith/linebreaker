@@ -312,9 +312,14 @@ The Worker holds a GitHub token that can do one thing: start workflows on the
 data repo. GitHub's own cron stays on the stats job as a later backup, which
 skips the backfill so it cannot run twice in a night.
 
-Still open: each half-hour start uses about two Actions minutes even when no
-game is close. The Worker can skip those starts by first asking The Odds API
-whether a game tips soon, but that needs a second key stored on Cloudflare.
+Each half-hour start used about two Actions minutes even when no game was
+close, which would have gone past the free monthly minutes. So before a lines
+start the Worker asks The Odds API for the list of games, a call that costs no
+credits, and starts nothing unless a game tips within 100 minutes. If that
+call fails it starts the workflow anyway. This puts the Odds API key on
+Cloudflare as an encrypted Worker secret, a third place next to the local
+`.env` and the GitHub secrets. The Worker has no public address and logs only
+an HTTP status, never the request URL.
 
 ---
 
