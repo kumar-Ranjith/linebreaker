@@ -481,6 +481,37 @@ shows 0.6. The report misses late scratches and rest days, and only a plain
 live than it learned from. This will be measured again once there are more
 days with both sources.
 
+### 2026-12-22: Models are tested by walking forward through the games
+The games are cut into 14-day blocks. For each block a model is trained on
+every game before the block and predicts the games in it, then the next
+block is added and the model is trained again. A game is never predicted by
+a model that has seen it or anything after it. A test with a stand-in model
+that records its training rows checks this.
+
+Why not a random split: with rows shuffled, a model would train on games
+played after the ones it is tested on, and look better than it can be live.
+
+Only players who played are scored, and only once they have enough history
+for the baseline to exist, so each model and the baseline are compared on
+exactly the same rows.
+
+### 2026-12-22: Predictions are append-only Parquet files
+Each run writes one new file and never changes an old one. The path carries
+the mode (`live` or `backtest`), the market and the time of the run. Writing
+to a path that exists is refused. A prediction's id is a hash of the mode,
+market, model, version, player and game, so the same prediction made by two
+runs can be recognised.
+
+### 2026-12-22: First points backtest (provisional)
+Mean absolute error for points, on 13,251 player games from the 2025 and
+2026 seasons: last-10 average 4.61, Ridge regression 4.56. Ridge was worse
+than the baseline in the 2025 games (4.65 against 4.58), where it had little
+to train on, and better in 2026 (4.52 against 4.62).
+
+This is a first run, not a result: the past seasons are still being
+backfilled, the Ridge penalty has not been tuned, and nothing has been
+compared with sportsbook lines yet.
+
 ---
 
 ## Open (not yet decided)

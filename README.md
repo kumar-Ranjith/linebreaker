@@ -65,7 +65,11 @@ advice and no profit claims.
 - `dbt/models/features/`, the player feature table: rolling averages, rest
   days, team and opponent form, regular players missing on each side, for played and upcoming games, using only
   games that started earlier. Two tests fail the build if a feature ever
-  includes the game being predicted. No model is trained on it yet
+  includes the game being predicted. - `models/`, the start of the player models: a walk-forward backtest that
+  trains on earlier games and predicts later ones, a Ridge regression for
+  points scored next to the last-10 baseline, and predictions saved as
+  append-only files. Only a first, provisional run exists; see the
+  decisions log
 - `docs/decisions.md`, a running log of design choices and problems
 
 ## Plan
@@ -78,7 +82,7 @@ The stages, in order.
 | 1 | Collect odds and NBA stats daily with GitHub Actions | Running, past seasons still backfilling |
 | 2 | Silver layer: PySpark and Apache Iceberg | Running nightly |
 | 3 | Gold layer: dbt star schema in DuckDB | In progress: star schema builds nightly; docs and fantasy scoring left |
-| 4 | Player stat models | Started: feature table and leakage tests only |
+| 4 | Player stat models | In progress: features, backtest and a first points model |
 | 5 | Team models: total, spread, win probability | Not started |
 | 6 | Nightly automation: predict and score in the nightly run | Not started |
 | 7 | Results and write-up | Not started |
@@ -100,7 +104,7 @@ Requires Python 3.11.
 ```bash
 python3.11 -m venv .venv
 source .venv/bin/activate
-pip install -e ".[dev,spark,warehouse]"   # Spark needs Java 17
+pip install -e ".[dev,spark,warehouse,models]"   # Spark needs Java 17
 pre-commit install
 cp .env.example .env    # then add your own Odds API key
 pytest
@@ -113,7 +117,7 @@ pytest
 ingest/            pulls from The Odds API and balldontlie
 transform/spark/   bronze to silver jobs
 dbt/               star schema, tests, docs
-models/            training and prediction code
+models/            training, backtesting and saving predictions
 scheduler/         Cloudflare Worker that starts the workflows (JavaScript)
 scripts/           one-off and reporting scripts
 tests/             pytest

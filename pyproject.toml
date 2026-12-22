@@ -29,9 +29,15 @@ warehouse = [
     "duckdb>=2,<3",
     "dbt-duckdb>=1.12,<2",
 ]
+# Training and scoring the prediction models.
+models = [
+    "duckdb>=2,<3",
+    "pandas>=2.2",
+    "scikit-learn>=1.5",
+]
 
 [tool.setuptools]
-packages = ["ingest", "transform", "transform.spark"]
+packages = ["ingest", "transform", "transform.spark", "models"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
