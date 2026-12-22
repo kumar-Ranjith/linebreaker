@@ -11,6 +11,9 @@
 
 with played_games as (
     -- Every player listed in a finished game's box score, whether he played.
+    -- The source now and then lists a player in two box scores on one date
+    -- (the game he played, and a did-not-play row for a former team). He
+    -- can only be in one, so the row with the most minutes is kept.
     select
         f.player_id,
         f.game_id,
@@ -19,11 +22,15 @@ with played_games as (
         f.is_home,
         f.season,
         f.game_date,
-        coalesce(g.tip_time_utc, f.game_date::timestamptz) as game_ts,
+        {{ game_start('g.tip_time_utc', 'f.game_date') }} as game_ts,
         true as is_final
     from {{ ref('fct_player_game') }} as f
     join {{ ref('dim_game') }} as g on f.game_id = g.game_id
     where g.is_final
+    qualify row_number() over (
+        partition by f.player_id, f.game_date
+        order by f.played desc, f.minutes desc, f.game_id
+    ) = 1
 ),
 
 upcoming_sides as (
@@ -47,7 +54,7 @@ upcoming_games as (
         s.is_home,
         s.season,
         s.game_date,
-        coalesce(s.tip_time_utc, s.game_date::timestamptz) as game_ts,
+        {{ game_start('s.tip_time_utc', 's.game_date') }} as game_ts,
         false as is_final
     from upcoming_sides as s
     join {{ ref('dim_player') }} as p
@@ -84,6 +91,9 @@ select
     form.{{ stat }}_avg_last5,
     form.{{ stat }}_avg_last10,
     case when form.season = spine.season then form.{{ stat }}_avg_season end as {{ stat }}_avg_season,
+    {% endfor %}
+    {% for stat in var('predicted_stats') %}
+    form.{{ stat }}_median_last10,
     {% endfor %}
 
     team.off_rating_avg_last10 as team_off_rating_last10,

@@ -6,6 +6,7 @@ hold only what was known before tip-off; dbt tests enforce that.
 """
 
 import duckdb
+import numpy as np
 import pandas as pd
 
 # Market key -> the box score column it predicts.
@@ -50,6 +51,12 @@ def baseline_column(market_key: str) -> str:
     return f"{MARKETS[market_key]}_avg_last10"
 
 
+def median_baseline_column(market_key: str) -> str:
+    """A second naive forecast: the middle value of the last 10 games. It is
+    a reference only and is not given to the models as a feature."""
+    return f"{MARKETS[market_key]}_median_last10"
+
+
 def load_frame(con: duckdb.DuckDBPyConnection, market_key: str, schema: str = "") -> pd.DataFrame:
     """Features for every player and game, with ``target`` and ``played``
     filled in for finished games, and ``line`` where sportsbooks posted one.
@@ -92,6 +99,10 @@ def prepare(frame: pd.DataFrame) -> pd.DataFrame:
     frame["days_rest"] = frame["days_rest"].clip(upper=MAX_DAYS_REST)
     for column in ("is_back_to_back", "is_home"):
         frame[column] = frame[column].astype(float)
+    # A division by zero upstream would arrive as infinity, which the
+    # models cannot take. Treat it as missing.
+    present = [column for column in FEATURES if column in frame.columns]
+    frame[present] = frame[present].replace([np.inf, -np.inf], np.nan)
     return frame
 
 

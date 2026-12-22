@@ -10,14 +10,14 @@ with earlier as (
         p.minutes,
         row_number() over (
             partition by f.player_id, f.game_id
-            order by coalesce(g.tip_time_utc, p.game_date::timestamptz) desc, p.game_id desc
+            order by {{ game_start('g.tip_time_utc', 'p.game_date') }} desc, p.game_id desc
         ) as games_back
     from {{ ref('fct_player_features') }} as f
     join {{ ref('fct_player_game') }} as p
         on p.player_id = f.player_id and p.played
     join {{ ref('dim_game') }} as g
         on g.game_id = p.game_id and g.is_final
-    where coalesce(g.tip_time_utc, p.game_date::timestamptz) < f.game_ts
+    where {{ game_start('g.tip_time_utc', 'p.game_date') }} < f.game_ts
 ),
 
 recount as (

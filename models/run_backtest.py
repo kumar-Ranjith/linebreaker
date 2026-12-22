@@ -44,6 +44,7 @@ def run(
         rows,
         dataset.FEATURES,
         dataset.baseline_column(market_key),
+        references={backtest.MEDIAN_BASELINE: dataset.median_baseline_column(market_key)},
         min_train_rows=min_train_rows,
         block_days=block_days,
     )
@@ -80,7 +81,7 @@ def main() -> None:
     now = datetime.now(UTC)
     show = {"index": False, "float_format": lambda value: f"{value:.3f}"}
     for market in dataset.MARKETS if args.market == "all" else [args.market]:
-        _, overall, by_season, against_line = run(
+        predictions, overall, by_season, against_line = run(
             con,
             market,
             out,
@@ -92,6 +93,8 @@ def main() -> None:
         print(f"\n== {market}: mean absolute error ==")
         print(overall.to_string(**show))
         print(by_season.to_string(**show))
+        print(f"-- {market}: model error minus baseline error, with a 95% range --")
+        print(backtest.compare_to_baseline(predictions).to_string(**show))
         if len(against_line):
             print(f"-- {market}: on games with a sportsbook line --")
             print(against_line.to_string(**show))

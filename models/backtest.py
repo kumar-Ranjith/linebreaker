@@ -9,6 +9,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, timedelta
 
+import numpy as np
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.impute import SimpleImputer
@@ -17,6 +18,7 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 BASELINE = "baseline_last10"
+MEDIAN_BASELINE = "baseline_median10"
 
 
 @dataclass(frozen=True)
@@ -65,6 +67,13 @@ MODELS: dict[str, Callable] = {"ridge": ridge, "boosting": boosting}
 LINE = "sportsbook_line"
 
 
+def predict(model, features: pd.DataFrame) -> np.ndarray:
+    """A model's forecasts, never below zero. Every stat here is a count, and
+    a model that draws a straight line can dip under zero for a player who
+    barely plays."""
+    return np.clip(model.predict(features), 0, None)
+
+
 def make_folds(frame: pd.DataFrame, min_train_rows: int, block_days: int) -> list[Fold]:
     """Blocks of ``block_days`` days, starting on the first date that has at
     least ``min_train_rows`` earlier rows to train on."""
@@ -88,14 +97,18 @@ def walk_forward(
     features: list[str],
     baseline_column: str,
     models: dict[str, Callable] | None = None,
+    references: dict[str, str] | None = None,
     min_train_rows: int = 2000,
     block_days: int = 14,
 ) -> pd.DataFrame:
     """Predict every block with each model and with the baseline.
 
-    ``frame`` must hold scoreable rows only. Returns one row per model per
-    player per game: model, player_id, game_id, game_date, predicted_value,
-    actual_value, train_end_date (the last day the model could have seen).
+    ``frame`` must hold scoreable rows only. ``references`` names extra
+    columns to score as they are, next to the baseline (name -> column).
+
+    Returns one row per model per player per game: model, player_id,
+    game_id, game_date, predicted_value, actual_value and train_end_date
+    (the last day the model could have seen).
     """
     models = MODELS if models is None else models
     keep = ["player_id", "game_id", "game_date", "season"]
@@ -107,11 +120,17 @@ def walk_forward(
         in_block = (frame["game_date"] >= fold.test_start) & (frame["game_date"] <= fold.test_end)
         test = frame[in_block]
 
+        # A feature with no value in any training row teaches nothing, and
+        # gradient boosting fails on one. Leave it out for this block.
+        usable = [column for column in features if train[column].notna().any()]
+
         predictions = {BASELINE: test[baseline_column].to_numpy()}
+        for name, column in (references or {}).items():
+            predictions[name] = test[column].to_numpy()
         for name, make_model in models.items():
             model = make_model()
-            model.fit(train[features], train["target"])
-            predictions[name] = model.predict(test[features])
+            model.fit(train[usable], train["target"])
+            predictions[name] = predict(model, test[usable])
 
         for name, values in predictions.items():
             block = test[keep].copy()
@@ -163,6 +182,49 @@ def score_against_line(predictions: pd.DataFrame) -> pd.DataFrame:
                 "line_mae": (group["line"] - group["actual_value"]).abs().mean(),
                 "sides_taken": int(decided.sum()),
                 "side_hit_rate": (took_over == went_over)[decided].mean(),
+            }
+        )
+    return pd.DataFrame(out, columns=columns)
+
+
+def compare_to_baseline(
+    predictions: pd.DataFrame, draws: int = 1000, seed: int = 0
+) -> pd.DataFrame:
+    """Is a model's edge over the baseline more than luck?
+
+    For each model: its error minus the baseline's on the same player games
+    (negative means the model is better), with a 95% range. The range comes
+    from redrawing whole game dates with replacement many times. Whole dates,
+    not single rows, because players in one night's games are not
+    independent of each other. If the range includes zero, the data cannot
+    tell the model and the baseline apart.
+    """
+    columns = ["model", "predictions", "mae_difference", "low", "high", "better_than_baseline"]
+    errors = predictions.assign(
+        abs_error=(predictions["predicted_value"] - predictions["actual_value"]).abs()
+    )
+    wide = errors.pivot_table(
+        index=["game_date", "player_id", "game_id"], columns="model", values="abs_error"
+    )
+    if BASELINE not in wide.columns:
+        return pd.DataFrame(columns=columns)
+    rng = np.random.default_rng(seed)
+    out = []
+    for model in [name for name in wide.columns if name != BASELINE]:
+        gap = (wide[model] - wide[BASELINE]).dropna()
+        per_date = gap.groupby(level="game_date").agg(["sum", "count"])
+        sums, counts = per_date["sum"].to_numpy(), per_date["count"].to_numpy()
+        picks = rng.integers(0, len(per_date), size=(draws, len(per_date)))
+        redrawn = sums[picks].sum(axis=1) / counts[picks].sum(axis=1)
+        low, high = np.percentile(redrawn, [2.5, 97.5])
+        out.append(
+            {
+                "model": model,
+                "predictions": len(gap),
+                "mae_difference": gap.mean(),
+                "low": low,
+                "high": high,
+                "better_than_baseline": bool(high < 0),
             }
         )
     return pd.DataFrame(out, columns=columns)

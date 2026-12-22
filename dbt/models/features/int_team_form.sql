@@ -5,7 +5,7 @@ with games as (
         t.team_id,
         t.game_id,
         t.game_date,
-        coalesce(g.tip_time_utc, t.game_date::timestamptz) as game_ts,
+        {{ game_start('g.tip_time_utc', 't.game_date') }} as game_ts,
         t.off_rating,
         t.def_rating,
         t.game_possessions

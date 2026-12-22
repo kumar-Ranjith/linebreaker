@@ -12,7 +12,7 @@ with played as (
         f.team_id,
         f.season,
         f.game_date,
-        coalesce(g.tip_time_utc, f.game_date::timestamptz) as game_ts,
+        {{ game_start('g.tip_time_utc', 'f.game_date') }} as game_ts,
         {% for stat in stats %}f.{{ stat }}{{ "," if not loop.last }}
         {% endfor %}
     from {{ ref('fct_player_game') }} as f
@@ -34,7 +34,12 @@ select
     {% for stat in stats %}
     avg({{ stat }}) over last_5 as {{ stat }}_avg_last5,
     avg({{ stat }}) over last_10 as {{ stat }}_avg_last10,
-    avg({{ stat }}) over season_to_date as {{ stat }}_avg_season{{ "," if not loop.last }}
+    avg({{ stat }}) over season_to_date as {{ stat }}_avg_season,
+    {% endfor %}
+    -- The middle value of the last 10 games: a second naive forecast. For
+    -- stats that are often zero it is harder to beat than the average.
+    {% for stat in var('predicted_stats') %}
+    median({{ stat }}) over last_10 as {{ stat }}_median_last10{{ "," if not loop.last }}
     {% endfor %}
 from played
 window

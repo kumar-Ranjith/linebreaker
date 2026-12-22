@@ -417,3 +417,190 @@ def test_storage_access_names_a_missing_setting_and_shows_no_value():
         store.connect_r2(duckdb.connect(), environ)
     assert "R2_SECRET_ACCESS_KEY" in str(error.value)
     assert "id-value" not in str(error.value)
+
+
+# --- Edge cases ------------------------------------------------------------------
+
+
+class AlwaysNegative:
+    def fit(self, features, target):
+        return self
+
+    def predict(self, features):
+        return np.full(len(features), -2.5)
+
+
+def test_a_prediction_is_never_below_zero():
+    predictions = backtest.walk_forward(
+        made_up_frame(),
+        FEATURES,
+        "pts_avg_last10",
+        models={"low": AlwaysNegative},
+        min_train_rows=200,
+    )
+
+    low = predictions[predictions["model"] == "low"]
+    assert len(low) and (low["predicted_value"] == 0).all()
+
+
+def test_ridge_cannot_go_below_zero_for_a_player_who_barely_plays():
+    frame = made_up_frame()
+    frame["target"] = (frame["signal"] * 3).clip(lower=0)  # many zeros, like blocks
+    predictions = backtest.walk_forward(frame, FEATURES, "pts_avg_last10", min_train_rows=200)
+
+    assert (predictions["predicted_value"] >= 0).all()
+
+
+def test_a_feature_with_no_values_at_all_does_not_stop_training():
+    frame = made_up_frame()
+    frame["noise"] = np.nan
+
+    predictions = backtest.walk_forward(frame, FEATURES, "pts_avg_last10", min_train_rows=200)
+    assert predictions["predicted_value"].notna().all()
+    assert backtest.score(predictions).set_index("model").loc["ridge", "mae"] < 0.2
+
+
+def test_a_feature_that_never_changes_does_not_stop_training():
+    frame = made_up_frame()
+    frame["noise"] = 1.0
+
+    predictions = backtest.walk_forward(frame, FEATURES, "pts_avg_last10", min_train_rows=200)
+    assert np.isfinite(predictions["predicted_value"]).all()
+
+
+def test_infinity_in_a_feature_is_treated_as_missing():
+    frame = pd.DataFrame(
+        {
+            "game_date": ["2026-12-01", "2026-12-02", "2026-12-03"],
+            "days_rest": [1.0, 2.0, 3.0],
+            "is_back_to_back": [True, False, False],
+            "is_home": [True, False, True],
+            "team_off_rating_last10": [np.inf, 110.0, -np.inf],
+        }
+    )
+    ready = dataset.prepare(frame)
+
+    assert ready["team_off_rating_last10"].isna().tolist() == [True, False, True]
+
+
+def test_one_game_date_per_block_still_predicts_every_game():
+    frame = made_up_frame(days=30)
+    predictions = backtest.walk_forward(
+        frame, FEATURES, "pts_avg_last10", min_train_rows=200, block_days=1
+    )
+
+    baseline = predictions[predictions["model"] == "baseline_last10"]
+    assert len(baseline) == 100  # days 20 to 29, 10 players each
+    assert (predictions["train_end_date"] < predictions["game_date"]).all()
+
+
+def test_no_predictions_saves_an_empty_table_with_the_right_columns():
+    empty = backtest.walk_forward(
+        made_up_frame(days=3), FEATURES, "pts_avg_last10", min_train_rows=200
+    )
+    saved = store.to_records(empty, "backtest", "player_points", NOW)
+
+    assert list(saved.columns) == store.COLUMNS and len(saved) == 0
+
+
+def test_a_run_given_a_time_without_a_zone_is_refused():
+    predictions = backtest.walk_forward(
+        made_up_frame(), FEATURES, "pts_avg_last10", min_train_rows=200
+    )
+
+    with pytest.raises((TypeError, ValueError)):
+        store.to_records(predictions, "backtest", "player_points", datetime(2026, 12, 22, 0, 15))
+
+
+def test_ids_differ_by_market_model_player_and_game():
+    base = store.prediction_id("live", "player_points", "ridge", 1, 2)
+
+    assert base == store.prediction_id("live", "player_points", "ridge", 1, 2)
+    assert (
+        len(
+            {
+                base,
+                store.prediction_id("live", "player_rebounds", "ridge", 1, 2),
+                store.prediction_id("live", "player_points", "boosting", 1, 2),
+                store.prediction_id("live", "player_points", "ridge", 2, 1),
+                store.prediction_id("live", "player_points", "ridge", 12, 2),
+                store.prediction_id("live", "player_points", "ridge", 1, 22),
+            }
+        )
+        == 6
+    )
+
+
+# --- Is the edge over the baseline real? -----------------------------------------
+
+
+def paired(model_errors_by_day):
+    """Rows where the baseline is always off by 5 and the model by the given
+    amounts, one list per game date."""
+    rows = []
+    for day, errors in enumerate(model_errors_by_day):
+        for player, error in enumerate(errors):
+            common = {"game_date": date(2026, 11, 1) + timedelta(days=day), "player_id": player}
+            common |= {"game_id": day, "actual_value": 10.0}
+            rows.append({**common, "model": "baseline_last10", "predicted_value": 15.0})
+            rows.append({**common, "model": "m", "predicted_value": 10.0 + error})
+    return pd.DataFrame(rows)
+
+
+def test_a_model_that_is_better_every_night_is_clearly_better():
+    result = backtest.compare_to_baseline(paired([[1, 2, 3]] * 30)).iloc[0]
+
+    assert result["mae_difference"] == -3.0
+    assert result["high"] < 0 and bool(result["better_than_baseline"])
+
+
+def test_a_model_that_is_better_on_average_but_swings_by_night_is_not_called_better():
+    nights = [[0, 0, 0], [9, 9, 9]] * 3 + [[0, 0, 0]]  # mean error 3.86 against 5
+    result = backtest.compare_to_baseline(paired(nights)).iloc[0]
+
+    assert result["mae_difference"] < 0
+    assert result["low"] < 0 < result["high"]
+    assert not bool(result["better_than_baseline"])
+
+
+def test_a_model_equal_to_the_baseline_has_no_edge():
+    result = backtest.compare_to_baseline(paired([[5, 5]] * 10)).iloc[0]
+
+    assert (result["mae_difference"], result["low"], result["high"]) == (0, 0, 0)
+    assert not bool(result["better_than_baseline"])
+
+
+def test_the_comparison_is_the_same_every_time_it_is_run():
+    predictions = paired([[1, 6], [7, 2], [3, 3], [8, 0]] * 5)
+
+    first = backtest.compare_to_baseline(predictions)
+    assert first.equals(backtest.compare_to_baseline(predictions))
+
+
+def test_without_baseline_rows_there_is_nothing_to_compare():
+    only_model = paired([[1, 2]])
+    only_model = only_model[only_model["model"] == "m"]
+
+    assert len(backtest.compare_to_baseline(only_model)) == 0
+
+
+def test_a_reference_column_is_scored_as_it_is_next_to_the_baseline():
+    frame = made_up_frame()
+    frame["pts_median_last10"] = 7.0
+    predictions = backtest.walk_forward(
+        frame,
+        FEATURES,
+        "pts_avg_last10",
+        models={},
+        references={backtest.MEDIAN_BASELINE: "pts_median_last10"},
+        min_train_rows=200,
+    )
+
+    assert set(predictions["model"]) == {"baseline_last10", "baseline_median10"}
+    median_rows = predictions[predictions["model"] == "baseline_median10"]
+    assert (median_rows["predicted_value"] == 7.0).all()
+
+
+def test_the_median_reference_is_not_a_model_feature():
+    for market in dataset.MARKETS:
+        assert dataset.median_baseline_column(market) not in dataset.FEATURES

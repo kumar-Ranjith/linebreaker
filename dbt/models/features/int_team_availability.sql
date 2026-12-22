@@ -14,12 +14,12 @@
 -- is a little cleaner in training than it is live.
 with team_games as (
     select game_id, home_team_id as team_id, game_date, is_final,
-        coalesce(tip_time_utc, game_date::timestamptz) as game_ts
+        {{ game_start('tip_time_utc', 'game_date') }} as game_ts
     from {{ ref('dim_game') }}
     where not is_postponed
     union all
     select game_id, away_team_id, game_date, is_final,
-        coalesce(tip_time_utc, game_date::timestamptz)
+        {{ game_start('tip_time_utc', 'game_date') }}
     from {{ ref('dim_game') }}
     where not is_postponed
 ),
@@ -54,6 +54,9 @@ marked as (
     left join {{ ref('fct_player_game') }} as played
         on played.game_id = regulars.game_id
         and played.player_id = regulars.player_id
+        -- Playing in this game for the other side (his first game after a
+        -- trade, against his old team) still leaves this team without him.
+        and played.team_id = regulars.team_id
         and played.played
     left join {{ ref('fct_injury_before_game') }} as report
         on report.game_id = regulars.game_id

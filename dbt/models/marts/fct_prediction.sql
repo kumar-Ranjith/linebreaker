@@ -9,7 +9,7 @@
 with saved as (
     select
         p.*,
-        coalesce(g.tip_time_utc, g.game_date::timestamptz) as game_ts
+        {{ game_start('g.tip_time_utc', 'g.game_date') }} as game_ts
     from {{ ref('stg_prediction') }} as p
     join {{ ref('dim_game') }} as g on p.game_id = g.game_id
 ),

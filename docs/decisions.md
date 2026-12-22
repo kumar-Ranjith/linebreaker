@@ -527,7 +527,8 @@ Mean absolute error on 13,251 player games:
 | Blocks | 0.50 | 0.53 | 0.45 |
 | Turnovers | 0.92 | 0.90 | 0.88 |
 
-Boosting beats the baseline on every stat, by 1% to 11%. Part of that gain
+Boosting beats the last-10 average on every stat, by 1% to 11% (but see the
+entry on the median baseline below). Part of that gain
 on the rare stats (blocks, steals, threes) is the measure, not basketball:
 boosting is trained to make the absolute error small, which pulls its
 predictions towards a player's typical game, while an average is pulled up
@@ -566,6 +567,77 @@ object storage DuckDB answers with the path itself whether or not a file is
 there, so the first save to the bucket was refused as already existing.
 
 Fix: list the folder and look for the file name in the result.
+
+### 2026-12-22: Edge case review of the features and models
+The feature tables and models were tested on made-up rows built to break
+them, and the real tables were searched for values that should not exist.
+Four problems were found and fixed.
+
+1. **Predictions below zero.** Ridge predicted as low as -1.3 points, and
+   both models went below zero on every stat for players who barely play.
+   Predictions are now cut off at zero, and a warehouse test fails on any
+   saved prediction below zero.
+2. **A player in two box scores on one day.** The did-not-play row for a
+   former team got a feature row whose "previous game" was the game he
+   played the same day. That row is never scored, but it broke the rule that
+   features come from an earlier day. The feature table now keeps one game
+   per player per day, and a test checks every row rests on an earlier date.
+3. **A regular traded to tonight's opponent.** Playing for the other side
+   counted as "not missing" for his old team. The check now needs him to
+   have played for the team in question. No such game is in the data yet.
+4. **A feature with no values.** Gradient boosting crashed when a feature
+   was empty in every training row. Such a feature is now left out of that
+   training block.
+
+Also changed: the start time used to order games had a fallback that
+depended on the time zone of the machine. It is now the same everywhere.
+No game in the data lacks a tip-off time, so no number changed.
+
+The dbt project now has eight tests on made-up rows (trades, returns to a
+team, back-to-backs, postponed games, reports saved after tip-off, copies of
+one prediction) and the Python tests cover the same kind of cases.
+
+### 2026-12-22: Problem: the average is a soft baseline for stats that are often zero
+Mean absolute error is smallest for a forecast of the middle value, not the
+average. For stats where most games are 0 or 1, a player's average sits
+above his typical game. So a model can beat the last-10 average without
+knowing anything new.
+
+Check: a second naive forecast, the median of the last 10 games.
+
+| Stat | Last-10 average | Last-10 median | Ridge | Gradient boosting |
+|---|---|---|---|---|
+| Points | 4.61 | 4.65 | 4.53 | 4.50 |
+| Rebounds | 1.90 | 1.92 | 1.90 | 1.89 |
+| Assists | 1.35 | 1.34 | 1.33 | 1.32 |
+| Threes | 0.90 | 0.87 | 0.90 | 0.85 |
+| Steals | 0.72 | 0.68 | 0.72 | 0.69 |
+| Blocks | 0.50 | 0.43 | 0.53 | 0.45 |
+| Turnovers | 0.92 | 0.90 | 0.90 | 0.88 |
+
+For steals and blocks the plain median beats both models. The earlier entry
+that said boosting beat the baseline on all seven stats was true against
+the average and misleading: on steals and blocks the models have learned
+nothing a median does not already give. Both baselines are now scored in
+every backtest and both will be reported.
+
+### 2026-12-22: Is the edge over the baseline more than luck?
+Each backtest now gives a 95% range for a model's error minus the
+baseline's, found by redrawing whole game dates many times (players on the
+same night are not independent). Against the last-10 average, boosting's
+edge is clear of zero for points (-0.11, range -0.15 to -0.06), assists,
+threes, steals, blocks and turnovers. For rebounds it is not (-0.01, range
+-0.03 to +0.01): there the model and the average cannot be told apart.
+
+Other things the review showed, not yet acted on:
+- Boosting's points predictions run about 0.5 low on average, because it
+  aims at the middle value. Fine for absolute error, wrong for totals such
+  as fantasy points, which will need the average.
+- In a player's first game of a season, when his form is from the season
+  before, the baseline is better than boosting (4.85 against 5.07 on 390
+  games).
+- The 2025 season is only backfilled to 2025-12-01, so all of this is
+  still provisional.
 
 ---
 
