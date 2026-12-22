@@ -33,7 +33,7 @@ warehouse = [
 models = [
     "duckdb>=2,<3",
     "pandas>=2.2",
-    "scikit-learn>=1.5",
+    "scikit-learn>=1.5,<1.10",
     "matplotlib>=3.9",
 ]
 

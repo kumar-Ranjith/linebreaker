@@ -758,6 +758,40 @@ made-up rows caught it before any such game was scored (a game needs five
 earlier games per team to be scored). The empty case is now ruled out
 first.
 
+### 2026-12-22: Review of the live step, combos and team models
+After the three were built, the real tables were searched again and the
+nightly workflow was run by hand. It finished in eight minutes: 188
+warehouse tests passed and live predictions were saved for 20 upcoming
+games (players, totals, margins and win chances).
+
+Checked on the real data and found in order:
+- The spread's sign: the margin line and the books' win chance agree on the
+  favourite in every game.
+- Kalshi and Polymarket are within 2 points of the sportsbooks' chance on
+  the eight games that have both.
+- No live prediction is for a finished game, every combo equals the sum of
+  its parts, and no moneyline has only one side priced.
+
+Tried and not kept: giving the team models home-minus-away differences
+instead of both teams' numbers (11 or 5 features instead of 22). The scores
+moved by less than the noise, so the models were left alone. What they lack
+is games, not a better choice of columns.
+
+Limits found and left as they are:
+- A team's last 10 games can reach back into the season before (16 scored
+  games so far). The same holds for players. Rosters change over a summer.
+- The team baselines give no edge to the home team. The home team has won
+  by 1.3 points on average in the scored games.
+- 38 players the morning injury report lists as out still get a live
+  prediction. That is the chosen rule: predict for everyone, score only
+  those who play.
+- Every backtest rerun adds files that the warehouse reads and then ignores
+  in favour of the newest. Old runs will need clearing out at some point.
+
+One guard added: scikit-learn is held below version 1.10, which changes how
+the win model's settings are passed. The nightly run installs its libraries
+fresh, so an unpinned upgrade could have broken it unattended.
+
 ---
 
 ## Open (not yet decided)
