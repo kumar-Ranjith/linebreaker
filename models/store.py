@@ -59,9 +59,10 @@ COLUMNS = [
 ]
 
 
-def prediction_id(mode: str, market_key: str, model: str, player_id: int, game_id: int) -> str:
+def prediction_id(mode: str, market_key: str, model: str, player_id, game_id: int) -> str:
     """The same prediction always gets the same id, whichever run made it."""
-    text = f"{mode}|{market_key}|{model}|{MODEL_VERSION}|{player_id}|{game_id}"
+    player = "game" if pd.isna(player_id) else int(player_id)
+    text = f"{mode}|{market_key}|{model}|{MODEL_VERSION}|{player}|{game_id}"
     return hashlib.sha1(text.encode()).hexdigest()[:16]
 
 
@@ -77,7 +78,10 @@ def to_records(
             "market_key": market_key,
             "model_name": predictions["model"],
             "model_version": MODEL_VERSION,
-            "player_id": predictions["player_id"].astype("int64"),
+            # A team prediction is about a game, not a player.
+            "player_id": predictions["player_id"].astype("Int64")
+            if "player_id" in predictions.columns
+            else pd.array([pd.NA] * len(predictions), dtype="Int64"),
             "game_id": predictions["game_id"].astype("int64"),
             "predicted_value": predictions["predicted_value"].astype(float),
             "predicted_at_ts": pd.Timestamp(predicted_at).tz_convert("UTC"),

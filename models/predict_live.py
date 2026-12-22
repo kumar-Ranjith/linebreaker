@@ -19,7 +19,7 @@ import duckdb
 import pandas as pd
 from dotenv import load_dotenv
 
-from models import backtest, dataset, store
+from models import backtest, dataset, store, team
 
 log = logging.getLogger("predict_live")
 
@@ -71,6 +71,25 @@ def run(
     for market_key in markets or list(dataset.MARKETS):
         frame = dataset.load_frame(con, market_key, schema)
         predictions = live_predictions(frame, market_key, now)
+        saved[market_key] = len(predictions)
+        if out_root and len(predictions):
+            records = store.to_records(predictions, "live", market_key, now)
+            store.write(con, records, store.run_path(out_root, "live", market_key, now))
+        games = predictions["game_id"].nunique() if len(predictions) else 0
+        log.info("%s: %d live predictions for %d games", market_key, len(predictions), games)
+    if markets is None:
+        saved |= run_team(con, out_root, now, schema)
+    return saved
+
+
+def run_team(
+    con: duckdb.DuckDBPyConnection, out_root: str | None, now: datetime, schema: str = ""
+) -> dict[str, int]:
+    """Predict the total, the margin and the winner of every upcoming game."""
+    saved = {}
+    frame = team.load_frame(con, schema)
+    for market_key in team.MARKETS:
+        predictions = team.live_predictions(frame, market_key, now)
         saved[market_key] = len(predictions)
         if out_root and len(predictions):
             records = store.to_records(predictions, "live", market_key, now)

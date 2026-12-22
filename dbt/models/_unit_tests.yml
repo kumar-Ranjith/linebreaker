@@ -274,3 +274,105 @@ unit_tests:
         - {market_key: player_points_rebounds, model_name: ridge, player_id: 1, game_id: 1, predicted_value: 24, predicted_at_ts: "2026-12-22 01:00:00+00", train_end_date: "2026-12-01"}
         - {market_key: player_rebounds_assists, model_name: ridge, player_id: 1, game_id: 1, predicted_value: 10, predicted_at_ts: "2026-12-22 02:00:00+00", train_end_date: "2026-11-30"}
         - {market_key: player_points_rebounds_assists, model_name: ridge, player_id: 1, game_id: 1, predicted_value: 30, predicted_at_ts: "2026-12-22 02:00:00+00", train_end_date: "2026-11-30"}
+
+  - name: the_market_number_takes_out_the_margin_and_uses_the_last_snapshot
+    description: >
+      Game 1. Book a prices the home team at -300 and the away team at +100:
+      0.75 and 0.5, which add up to 1.25; scaled to add up to 1, home is
+      0.6. Its older snapshot (-900) is ignored. Book b is even on both
+      sides: 0.5. The middle of the two books is 0.55. Kalshi (an exchange)
+      says 0.75 and is kept apart. Another exchange not in the
+      reference list is in neither number. Book c has only one side priced
+      and is left out. The home spread of -6.5 becomes a margin of 6.5.
+      Game 2 has only a total.
+    model: fct_game_consensus_line
+    given:
+      - input: ref('dim_book')
+        rows:
+          - {book_key: a, is_exchange: false}
+          - {book_key: b, is_exchange: false}
+          - {book_key: c, is_exchange: false}
+          - {book_key: kalshi, is_exchange: true}
+          - {book_key: other_exchange, is_exchange: true}
+      - input: ref('fct_game_line')
+        rows:
+          - {game_id: 1, book_key: a, market_key: h2h, outcome_side: home, price: -900, line: null, snapshot_ts: "2026-12-20 18:00:00+00"}
+          - {game_id: 1, book_key: a, market_key: h2h, outcome_side: home, price: -300, line: null, snapshot_ts: "2026-12-20 22:00:00+00"}
+          - {game_id: 1, book_key: a, market_key: h2h, outcome_side: away, price: 100, line: null, snapshot_ts: "2026-12-20 22:00:00+00"}
+          - {game_id: 1, book_key: b, market_key: h2h, outcome_side: home, price: -110, line: null, snapshot_ts: "2026-12-20 22:00:00+00"}
+          - {game_id: 1, book_key: b, market_key: h2h, outcome_side: away, price: -110, line: null, snapshot_ts: "2026-12-20 22:00:00+00"}
+          - {game_id: 1, book_key: c, market_key: h2h, outcome_side: home, price: -900, line: null, snapshot_ts: "2026-12-20 22:00:00+00"}
+          - {game_id: 1, book_key: kalshi, market_key: h2h, outcome_side: home, price: -300, line: null, snapshot_ts: "2026-12-20 22:00:00+00"}
+          - {game_id: 1, book_key: kalshi, market_key: h2h, outcome_side: away, price: 300, line: null, snapshot_ts: "2026-12-20 22:00:00+00"}
+          - {game_id: 1, book_key: other_exchange, market_key: h2h, outcome_side: home, price: -900, line: null, snapshot_ts: "2026-12-20 22:00:00+00"}
+          - {game_id: 1, book_key: other_exchange, market_key: h2h, outcome_side: away, price: 900, line: null, snapshot_ts: "2026-12-20 22:00:00+00"}
+          - {game_id: 1, book_key: a, market_key: spreads, outcome_side: home, price: -110, line: -6.5, snapshot_ts: "2026-12-20 22:00:00+00"}
+          - {game_id: 1, book_key: a, market_key: spreads, outcome_side: away, price: -110, line: 6.5, snapshot_ts: "2026-12-20 22:00:00+00"}
+          - {game_id: 1, book_key: a, market_key: totals, outcome_side: over, price: -110, line: 224.5, snapshot_ts: "2026-12-20 22:00:00+00"}
+          - {game_id: 1, book_key: b, market_key: totals, outcome_side: over, price: -110, line: 226.5, snapshot_ts: "2026-12-20 22:00:00+00"}
+          - {game_id: 2, book_key: a, market_key: totals, outcome_side: over, price: -110, line: 210.5, snapshot_ts: "2026-12-20 22:00:00+00"}
+          - {game_id: null, book_key: a, market_key: totals, outcome_side: over, price: -110, line: 199.5, snapshot_ts: "2026-12-20 22:00:00+00"}
+    expect:
+      rows:
+        - {game_id: 1, total_line: 225.5, home_margin_line: 6.5, home_prob_books: 0.55, home_prob_exchanges: 0.75, moneyline_books: 2}
+        - {game_id: 2, total_line: 210.5, home_margin_line: null, home_prob_books: null, home_prob_exchanges: null, moneyline_books: 0}
+
+  - name: game_features_use_each_teams_game_before
+    description: >
+      Game 3 is team 1 at home to team 2. Team 1's form is from game 1 two
+      days before, team 2's from game 2 the night before (a back-to-back).
+      Neither uses a row from game 3 itself, which is in the form table
+      because it has been played. Game 4 is upcoming for a team with no
+      earlier game: the row is there, with empty form. A postponed game
+      gets no row.
+    model: fct_game_features
+    given:
+      - input: ref('dim_game')
+        rows:
+          - {game_id: 3, game_date: "2026-11-03", season: 2026, is_final: true, is_postponed: false, home_team_id: 1, away_team_id: 2, tip_time_utc: "2026-11-04 00:00:00+00"}
+          - {game_id: 4, game_date: "2026-11-05", season: 2026, is_final: false, is_postponed: false, home_team_id: 9, away_team_id: 1, tip_time_utc: "2026-11-06 00:00:00+00"}
+          - {game_id: 5, game_date: "2026-11-05", season: 2026, is_final: false, is_postponed: true, home_team_id: 1, away_team_id: 2, tip_time_utc: null}
+      - input: ref('int_team_form')
+        rows:
+          - {team_id: 1, game_id: 1, game_date: "2026-11-01", game_ts: "2026-11-02 00:00:00+00", pts_avg_last10: 110, opponent_pts_avg_last10: 100, win_rate_last10: 1.0, games_in_last_10: 1}
+          - {team_id: 2, game_id: 2, game_date: "2026-11-02", game_ts: "2026-11-03 00:00:00+00", pts_avg_last10: 100, opponent_pts_avg_last10: 104, win_rate_last10: 0.0, games_in_last_10: 1}
+          - {team_id: 1, game_id: 3, game_date: "2026-11-03", game_ts: "2026-11-04 00:00:00+00", pts_avg_last10: 150, opponent_pts_avg_last10: 50, win_rate_last10: 1.0, games_in_last_10: 2}
+          - {team_id: 2, game_id: 3, game_date: "2026-11-03", game_ts: "2026-11-04 00:00:00+00", pts_avg_last10: 50, opponent_pts_avg_last10: 150, win_rate_last10: 0.0, games_in_last_10: 2}
+      - input: ref('int_team_availability')
+        rows:
+          - {game_id: 3, team_id: 2, regulars_out: 2, minutes_out: 60, pts_out: 30}
+    expect:
+      rows:
+        - {game_id: 3, home_days_rest: 2, away_days_rest: 1, home_is_back_to_back: false, away_is_back_to_back: true, home_regulars_out: 0, away_regulars_out: 2, baseline_total: 210, baseline_home_margin: 7, baseline_home_win_prob: 0.95, home_games_in_last_10: 1}
+        - {game_id: 4, home_days_rest: null, away_days_rest: 2, home_is_back_to_back: false, away_is_back_to_back: false, home_regulars_out: 0, away_regulars_out: 0, baseline_total: null, baseline_home_margin: null, baseline_home_win_prob: null, home_games_in_last_10: 0}
+
+  - name: a_team_prediction_is_scored_against_the_result_the_books_and_the_exchanges
+    description: >
+      Game 1 finished 110 to 100 for the home team. The total (215 against
+      210), the margin (4 against 10) and the win chance (0.75 against a win)
+      are each scored. Only h2h carries the exchange number. A prediction
+      for the unfinished game 2 and a player prediction are not scored here.
+    model: fct_game_prediction_score
+    given:
+      - input: ref('dim_game')
+        rows:
+          - {game_id: 1, is_final: true, home_score: 110, away_score: 100}
+          - {game_id: 2, is_final: false, home_score: null, away_score: null}
+      - input: ref('fct_game_features')
+        rows:
+          - {game_id: 1, baseline_total: 220, baseline_home_margin: -2, baseline_home_win_prob: 0.5}
+      - input: ref('fct_game_consensus_line')
+        rows:
+          - {game_id: 1, total_line: 212.5, home_margin_line: 6.5, home_prob_books: 0.625, home_prob_exchanges: 0.875}
+      - input: ref('fct_prediction')
+        rows:
+          - {prediction_id: t, market_key: totals, game_id: 1, predicted_value: 215}
+          - {prediction_id: s, market_key: spreads, game_id: 1, predicted_value: 4}
+          - {prediction_id: h, market_key: h2h, game_id: 1, predicted_value: 0.75}
+          - {prediction_id: u, market_key: h2h, game_id: 2, predicted_value: 0.7}
+          - {prediction_id: p, market_key: player_points, game_id: 1, predicted_value: 20}
+    expect:
+      rows:
+        - {prediction_id: t, actual_value: 210, baseline_value: 220, line_value: 212.5, exchange_value: null, abs_error: 5, baseline_abs_error: 10, line_abs_error: 2.5, squared_error: 25, exchange_squared_error: null}
+        - {prediction_id: s, actual_value: 10, baseline_value: -2, line_value: 6.5, exchange_value: null, abs_error: 6, baseline_abs_error: 12, line_abs_error: 3.5, squared_error: 36, exchange_squared_error: null}
+        - {prediction_id: h, actual_value: 1, baseline_value: 0.5, line_value: 0.625, exchange_value: 0.875, abs_error: 0.25, baseline_abs_error: 0.5, line_abs_error: 0.375, squared_error: 0.0625, exchange_squared_error: 0.015625}

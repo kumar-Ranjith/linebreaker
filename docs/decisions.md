@@ -692,6 +692,72 @@ The fallback was removed and the review entry corrected. What caught it was
 rerunning the backtest after the change and comparing with the run before,
 which is now done for every change to a model.
 
+### 2026-12-22: Team models: total, margin and chance of winning
+One row per game in `fct_game_features`: each team's last-10 scoring,
+ratings, pace and win rate, rest days, and the regulars it is missing, all
+read from games that started earlier. Three things are predicted, named as
+the sportsbooks name them:
+
+- `totals`: points both teams score together. Ridge and boosting.
+- `spreads`: points the home team wins by. Ridge and boosting.
+- `h2h`: the home team's chance of winning. Logistic regression.
+
+Each has a naive baseline from the two teams' last 10 games: the sum of
+their scoring averages, half the gap between their average margins, and the
+average of the home team's win rate and the away team's loss rate.
+
+A chance of winning is scored with the Brier score (the squared gap between
+the chance given and what happened; always saying 50% scores 0.25) and log
+loss, and checked with a calibration table: of the games given about 70%,
+did about 70% go that way?
+
+First results (provisional: 450 games, 425 of them from this season; lower
+is better):
+
+| Market | Baseline | Ridge | Boosting | Logistic |
+|---|---|---|---|---|
+| Total, mean absolute error | 15.57 | 15.22 | 16.17 | |
+| Margin, mean absolute error | 11.13 | 11.08 | 11.85 | |
+| Win chance, Brier score | 0.224 | | | 0.227 |
+
+No team model beats its baseline yet. Ridge is level with it on both (the
+95% range of the difference includes zero), boosting is worse, and the win
+model is slightly worse than the baseline and too sure of itself at the top:
+of 42 games it gave the home team 80% or more, the home team won 69%. A few
+hundred games is little for 22 features. The backfill of three more seasons
+should show whether more history changes this. Only nine scored games have
+a saved line so far, too few to compare with the books.
+
+### 2026-12-22: The market's number for a game
+`fct_game_consensus_line` gives one number per game and question. For the
+chance of winning, each book's two moneyline prices are turned into chances.
+They add up to more than 100%; the extra is the book's margin. Each pair is
+scaled to add up to exactly 100%, then the middle book is taken. Kalshi and
+Polymarket are kept as a second, separate number, so the models can be
+scored against sportsbooks and prediction markets side by side. Only each
+book's last snapshot before tip-off is used. Scaling is the simplest way to
+take out the margin; it treats favourite and underdog alike, which real
+books do not quite do.
+
+### 2026-12-22: Problem: the win model was far too sure of itself
+The first logistic regression gave 59 games an 80% or better chance for the
+home team, and the home team won 68% of them. Its Brier score (0.236) was
+worse than the baseline's (0.224). With a few hundred games and 22 features
+the model fitted noise.
+
+Fix: how hard the model is held back is now chosen inside the training games
+only, by holding parts of them out in turn. It is never chosen by looking at
+the games being predicted. The Brier score improved to 0.227: better, still
+not ahead of the baseline.
+
+### 2026-12-22: Problem: a team with no games got a 95% baseline
+The baseline chance of winning is kept between 5% and 95% with `greatest`
+and `least`. In DuckDB those skip empty values, so a team with no earlier
+game, whose win rate is empty, came out at 95% instead of empty. A test on
+made-up rows caught it before any such game was scored (a game needs five
+earlier games per team to be scored). The empty case is now ruled out
+first.
+
 ---
 
 ## Open (not yet decided)

@@ -54,3 +54,17 @@ models:
       - name: game_ts
         data_tests:
           - not_null
+
+  - name: fct_game_features
+    description: >
+      One row per game, played or upcoming, with each team's form before it
+      started and three naive baseline forecasts.
+    columns:
+      - name: game_id
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_game')
+                field: game_id

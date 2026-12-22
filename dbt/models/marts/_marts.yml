@@ -292,3 +292,31 @@ models:
       - name: abs_error
         data_tests:
           - not_null
+
+  - name: fct_game_consensus_line
+    description: One row per game with the market's total, margin and home win chance before tip-off.
+    columns:
+      - name: game_id
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_game')
+                field: game_id
+
+  - name: fct_game_prediction_score
+    description: One row per scored team prediction, with the baseline, the books and the prediction markets.
+    columns:
+      - name: prediction_id
+        data_tests:
+          - unique
+          - not_null
+      - name: market_key
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['totals', 'spreads', 'h2h']
+      - name: actual_value
+        data_tests:
+          - not_null

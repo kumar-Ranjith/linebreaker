@@ -54,3 +54,5 @@ vars:
   # their last 10 games, whose last game was for the team and this recent.
   regular_minutes: 20
   regular_days: 30
+  # Prediction markets kept as their own reference next to the sportsbooks.
+  reference_exchanges: [kalshi, polymarket]

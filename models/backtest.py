@@ -238,9 +238,9 @@ def compare_to_baseline(
     errors = predictions.assign(
         abs_error=(predictions["predicted_value"] - predictions["actual_value"]).abs()
     )
-    wide = errors.pivot_table(
-        index=["game_date", "player_id", "game_id"], columns="model", values="abs_error"
-    )
+    # Player predictions are keyed by player and game, team ones by game.
+    keys = [name for name in ("game_date", "player_id", "game_id") if name in errors.columns]
+    wide = errors.pivot_table(index=keys, columns="model", values="abs_error")
     if BASELINE not in wide.columns:
         return pd.DataFrame(columns=columns)
     rng = np.random.default_rng(seed)
