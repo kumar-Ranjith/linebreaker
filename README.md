@@ -85,7 +85,7 @@ The stages, in order.
 | 3 | Gold layer: dbt star schema in DuckDB | In progress: star schema builds nightly; docs and fantasy scoring left |
 | 4 | Player stat models | In progress: features, backtest, two models for seven stats |
 | 5 | Team models: total, spread, win probability | Not started |
-| 6 | Nightly automation: predict and score in the nightly run | Not started |
+| 6 | Nightly automation: predict and score in the nightly run | In progress: player predictions are made and scored nightly |
 | 7 | Results and write-up | Not started |
 
 ### Line data coverage

@@ -74,6 +74,33 @@ def predict(model, features: pd.DataFrame) -> np.ndarray:
     return np.clip(model.predict(features), 0, None)
 
 
+def fit_and_predict(
+    train: pd.DataFrame,
+    test: pd.DataFrame,
+    features: list[str],
+    baseline_column: str,
+    models: dict[str, Callable] | None = None,
+    references: dict[str, str] | None = None,
+) -> dict[str, np.ndarray]:
+    """Train every model on ``train`` and predict ``test``. Returns the
+    predictions by name, with the baseline and any reference columns passed
+    through as they are. Used the same way by the backtest and by the
+    nightly live run."""
+    models = MODELS if models is None else models
+    # A feature with no value in any training row teaches nothing, and
+    # gradient boosting fails on one. Leave it out.
+    usable = [column for column in features if train[column].notna().any()]
+
+    predictions = {BASELINE: test[baseline_column].to_numpy()}
+    for name, column in (references or {}).items():
+        predictions[name] = test[column].to_numpy()
+    for name, make_model in models.items():
+        model = make_model()
+        model.fit(train[usable], train["target"])
+        predictions[name] = predict(model, test[usable])
+    return predictions
+
+
 def make_folds(frame: pd.DataFrame, min_train_rows: int, block_days: int) -> list[Fold]:
     """Blocks of ``block_days`` days, starting on the first date that has at
     least ``min_train_rows`` earlier rows to train on."""
@@ -110,7 +137,6 @@ def walk_forward(
     game_id, game_date, predicted_value, actual_value and train_end_date
     (the last day the model could have seen).
     """
-    models = MODELS if models is None else models
     keep = ["player_id", "game_id", "game_date", "season"]
     if "line" in frame.columns:
         keep.append("line")
@@ -120,17 +146,7 @@ def walk_forward(
         in_block = (frame["game_date"] >= fold.test_start) & (frame["game_date"] <= fold.test_end)
         test = frame[in_block]
 
-        # A feature with no value in any training row teaches nothing, and
-        # gradient boosting fails on one. Leave it out for this block.
-        usable = [column for column in features if train[column].notna().any()]
-
-        predictions = {BASELINE: test[baseline_column].to_numpy()}
-        for name, column in (references or {}).items():
-            predictions[name] = test[column].to_numpy()
-        for name, make_model in models.items():
-            model = make_model()
-            model.fit(train[usable], train["target"])
-            predictions[name] = predict(model, test[usable])
+        predictions = fit_and_predict(train, test, features, baseline_column, models, references)
 
         for name, values in predictions.items():
             block = test[keep].copy()

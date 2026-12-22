@@ -639,6 +639,23 @@ Other things the review showed, not yet acted on:
 - The 2025 season is only backfilled to 2025-12-01, so all of this is
   still provisional.
 
+### 2026-12-22: Live predictions are made once a day, in the morning run
+After the warehouse is built, each model is trained on every finished game
+and predicts the players in games that have not tipped off yet: tonight's
+and the next two days'. The predictions are saved with the mode `live` and
+the time they were made. The first ones were saved on 2026-12-22.
+
+A game is predicted on up to three mornings. The warehouse keeps the last
+copy saved before tip-off, so the one that counts is made on the morning of
+the game, with that morning's injury report. A fresh injury snapshot is
+taken at the start of the run for this reason.
+
+The live run and the backtest share one function for training and
+predicting, so a live prediction is made exactly the way a backtest one is.
+
+What "live" does not mean: the prediction is made about 14 hours before an
+evening game, not at tip-off. Late injury news is not in it.
+
 ---
 
 ## Open (not yet decided)
