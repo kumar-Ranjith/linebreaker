@@ -543,6 +543,30 @@ much.
 Still provisional: the backfill is not finished and the boosting settings
 are fixed, not tuned.
 
+### 2026-12-22: Predictions and their scores are warehouse tables
+`fct_prediction` reads every saved prediction file and keeps one row per
+prediction. Runs only ever add files, so the same prediction can be saved
+more than once; a backtest takes the copy from the latest run, and a live
+prediction takes the last copy saved before tip-off. A "live" copy saved
+after the game started is dropped.
+
+`fct_prediction_score` puts each prediction next to what happened, the
+last-10 average and the sportsbook line, for players who played. Three tests
+tie it together: a live prediction predates tip-off, a backtest model's
+training data ended before the game's date, and the baseline's saved
+prediction equals the last-10 average in the feature table.
+
+The scores in the warehouse match the ones the backtest printed, for all
+seven stats and three models. So the numbers can be checked with SQL alone.
+
+### 2026-12-22: Problem: "does this file exist" was always yes in object storage
+The rule that a prediction file is never replaced was checked by asking
+DuckDB for files matching the exact path. For a local path that works. For
+object storage DuckDB answers with the path itself whether or not a file is
+there, so the first save to the bucket was refused as already existing.
+
+Fix: list the folder and look for the file name in the result.
+
 ---
 
 ## Open (not yet decided)

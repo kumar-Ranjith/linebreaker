@@ -240,3 +240,55 @@ models:
       - name: minutes_before_tip
         data_tests:
           - not_null
+
+  - name: fct_prediction
+    description: One row per prediction, live or backtest, as it counts for scoring.
+    columns:
+      - name: prediction_id
+        data_tests:
+          - unique
+          - not_null
+      - name: prediction_mode
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['live', 'backtest']
+      - name: market_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_market')
+                field: market_key
+      - name: game_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_game')
+                field: game_id
+      - name: predicted_value
+        data_tests:
+          - not_null
+      - name: predicted_at_ts
+        data_tests:
+          - not_null
+
+  - name: fct_prediction_score
+    description: One row per scored prediction, with the actual result, the baseline and the line.
+    columns:
+      - name: prediction_id
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_prediction')
+                field: prediction_id
+      - name: actual_value
+        data_tests:
+          - not_null
+      - name: abs_error
+        data_tests:
+          - not_null

@@ -17,6 +17,32 @@ import duckdb
 import pandas as pd
 
 MODES = ("live", "backtest")
+R2_NAMES = ("R2_ENDPOINT", "R2_BUCKET", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY")
+
+
+def connect_r2(con: duckdb.DuckDBPyConnection, environ: dict[str, str]) -> str:
+    """Give the connection access to the private bucket. Returns the root
+    path that holds ``gold/`` and ``predictions/``. Error messages name the
+    missing setting, never a value."""
+    missing = [name for name in R2_NAMES if not environ.get(name)]
+    if missing:
+        raise SystemExit("missing settings: " + ", ".join(missing))
+    host = environ["R2_ENDPOINT"].removeprefix("https://").removeprefix("http://").rstrip("/")
+    con.execute("install httpfs")
+    con.execute("load httpfs")
+    try:
+        con.execute(
+            "create or replace secret r2 (type s3, key_id ?, secret ?, endpoint ?, "
+            "url_style 'path', region 'auto')".replace("?", "'{}'").format(
+                environ["R2_ACCESS_KEY_ID"], environ["R2_SECRET_ACCESS_KEY"], host
+            )
+        )
+    except duckdb.Error as error:
+        # The statement holds the keys, so its text must not be shown.
+        raise SystemExit(f"could not set up storage access: {type(error).__name__}") from None
+    return f"s3://{environ['R2_BUCKET']}/warehouse"
+
+
 MODEL_VERSION = "v1"
 
 COLUMNS = [
@@ -75,10 +101,15 @@ def run_path(root: str, mode: str, market_key: str, predicted_at: datetime) -> s
 
 def write(con: duckdb.DuckDBPyConnection, records: pd.DataFrame, path: str) -> str:
     """Write one new file. An existing file is never replaced."""
-    # fetchall, not fetchone: the result must be read to the end before the
-    # connection is used again.
-    if con.execute("select file from glob(?)", [path]).fetchall():
-        raise FileExistsError(f"{path} already exists; predictions are append-only")
+    # List the folder and look for the name. Asking for the exact path is
+    # not enough: for object storage DuckDB answers with the path itself
+    # whether or not a file is there. fetchall, not fetchone: the result
+    # must be read to the end before the connection is used again.
+    folder, name = path.rsplit("/", 1)
+    listed = con.execute("select file from glob(?)", [f"{folder}/*.parquet"]).fetchall()
+    if any(file.rsplit("/", 1)[-1] == name for (file,) in listed):
+        shown = path.split("/predictions/")[-1]
+        raise FileExistsError(f"{shown} already exists; predictions are append-only")
     if "://" not in path:
         Path(path).parent.mkdir(parents=True, exist_ok=True)
     con.register("records_to_write", records)

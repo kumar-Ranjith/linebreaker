@@ -61,7 +61,9 @@ advice and no profit claims.
   with team history, book and market dimensions; player game, team game and
   line facts; injury status before each game), with tests on keys, joins and market names. It is rebuilt
   every night after the Silver load and saved as one DuckDB file in private
-  storage. It has no prediction tables yet
+  storage. It also reads the saved
+  predictions and scores them against the actual result, the baseline and
+  the line
 - `dbt/models/features/`, the player feature table: rolling averages, rest
   days, team and opponent form, regular players missing on each side, for played and upcoming games, using only
   games that started earlier. Two tests fail the build if a feature ever

@@ -1,6 +1,10 @@
 """Backtest the player models against the baseline and save the predictions.
 
-    python -m models.run_backtest --warehouse warehouse/linebreaker.duckdb
+    python -m models.run_backtest --warehouse warehouse/linebreaker.duckdb --out warehouse
+    python -m models.run_backtest --warehouse r2 --out r2
+
+``r2`` means the private bucket: the nightly warehouse file is read from
+there and the predictions are saved there, using the settings in ``.env``.
 
 Reads the feature table from a local copy of the warehouse file, walks
 forward through the games in blocks, prints the mean absolute error of each
@@ -10,9 +14,11 @@ model next to the baseline, and writes every prediction to ``--out`` with
 
 import argparse
 import logging
+import os
 from datetime import UTC, datetime
 
 import duckdb
+from dotenv import load_dotenv
 
 from models import backtest, dataset, store
 
@@ -53,25 +59,31 @@ def run(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--warehouse", required=True, help="path of the DuckDB warehouse file")
+    parser.add_argument("--warehouse", required=True, help="DuckDB warehouse file, or r2")
     parser.add_argument(
         "--market", default="all", choices=["all", *dataset.MARKETS], help="one market, or all"
     )
-    parser.add_argument("--out", help="folder (or s3:// path) to save predictions under")
+    parser.add_argument("--out", help="folder to save predictions under, or r2")
     parser.add_argument("--block-days", type=int, default=14)
     parser.add_argument("--min-train-rows", type=int, default=2000)
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    load_dotenv()
     con = duckdb.connect()
-    con.execute(f"attach '{args.warehouse}' as gold (read_only)")
+    warehouse, out = args.warehouse, args.out
+    if "r2" in (warehouse, out):
+        root = store.connect_r2(con, dict(os.environ))
+        warehouse = f"{root}/gold/linebreaker.duckdb" if warehouse == "r2" else warehouse
+        out = root if out == "r2" else out
+    con.execute(f"attach '{warehouse}' as gold (read_only)")
     now = datetime.now(UTC)
     show = {"index": False, "float_format": lambda value: f"{value:.3f}"}
     for market in dataset.MARKETS if args.market == "all" else [args.market]:
         _, overall, by_season, against_line = run(
             con,
             market,
-            args.out,
+            out,
             now,
             schema="gold.",
             min_train_rows=args.min_train_rows,

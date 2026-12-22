@@ -45,6 +45,9 @@ def dbt_environment(
     default_path = str(REPO / "warehouse" / "linebreaker.duckdb")
     env["WAREHOUSE_PATH"] = env.get("WAREHOUSE_PATH") or default_path
     if env.get("SILVER_ROOT"):
+        # Saved predictions sit next to the warehouse file unless told otherwise.
+        local_root = str(Path(env["WAREHOUSE_PATH"]).parent)
+        env["PREDICTIONS_ROOT"] = env.get("PREDICTIONS_ROOT") or local_root
         return env, "dev"
 
     settings = {name: environ.get(name) or env_file.get(name, "") for name in R2_NAMES}
@@ -52,6 +55,7 @@ def dbt_environment(
     if missing:
         raise SystemExit("missing settings: " + ", ".join(missing))
     env["SILVER_ROOT"] = f"s3://{settings['R2_BUCKET']}/warehouse/silver"
+    env["PREDICTIONS_ROOT"] = f"s3://{settings['R2_BUCKET']}/warehouse"
     env["R2_ENDPOINT_HOST"] = endpoint_host(settings["R2_ENDPOINT"])
     # dbt keeps the values of DBT_ENV_SECRET_ variables out of its logs.
     env["DBT_ENV_SECRET_R2_ACCESS_KEY_ID"] = settings["R2_ACCESS_KEY_ID"]

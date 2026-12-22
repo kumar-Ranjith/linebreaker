@@ -398,3 +398,22 @@ def test_a_later_run_adds_a_second_file(tmp_path):
         )
 
     assert len(list(tmp_path.rglob("*.parquet"))) == 2
+
+
+def test_the_exists_check_lists_the_folder_and_matches_the_file_name(tmp_path):
+    """A different run in the same folder must not block a new one."""
+    con = duckdb.connect()
+    first = store.run_path(str(tmp_path), "backtest", "player_points", NOW)
+    second = store.run_path(str(tmp_path), "backtest", "player_points", NOW + timedelta(seconds=1))
+    store.write(con, records(), first)
+
+    assert store.write(con, records(), second) == second
+
+
+def test_storage_access_names_a_missing_setting_and_shows_no_value():
+    environ = {"R2_ENDPOINT": "https://host", "R2_BUCKET": "b", "R2_ACCESS_KEY_ID": "id-value"}
+
+    with pytest.raises(SystemExit) as error:
+        store.connect_r2(duckdb.connect(), environ)
+    assert "R2_SECRET_ACCESS_KEY" in str(error.value)
+    assert "id-value" not in str(error.value)

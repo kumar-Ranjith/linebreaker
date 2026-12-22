@@ -51,6 +51,13 @@ def test_without_a_local_folder_the_bucket_is_used():
     assert env["DBT_ENV_SECRET_R2_SECRET_ACCESS_KEY"] == "secret-value"
 
 
+def test_predictions_are_looked_for_next_to_the_local_warehouse_or_in_the_bucket():
+    env, _ = run_dbt.dbt_environment({"SILVER_ROOT": "/s", "WAREHOUSE_PATH": "/data/w.duckdb"}, {})
+    assert env["PREDICTIONS_ROOT"] == "/data"
+    env, _ = run_dbt.dbt_environment({}, R2)
+    assert env["PREDICTIONS_ROOT"] == "s3://bucket/warehouse"
+
+
 def test_the_environment_wins_over_the_env_file():
     env, _ = run_dbt.dbt_environment({"R2_BUCKET": "from-environment"}, R2)
     assert env["SILVER_ROOT"] == "s3://from-environment/warehouse/silver"
@@ -82,6 +89,7 @@ def test_the_dbt_project_parses(tmp_path):
         "HOME": str(tmp_path),
         "SILVER_ROOT": str(tmp_path / "silver"),
         "WAREHOUSE_PATH": str(tmp_path / "w.duckdb"),
+        "PREDICTIONS_ROOT": str(tmp_path),
     }
     command = [str(dbt), "parse", "--target", "dev", "--profiles-dir", ".", "--no-partial-parse"]
     command += ["--target-path", str(tmp_path / "target"), "--log-path", str(tmp_path / "logs")]

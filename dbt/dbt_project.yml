@@ -27,6 +27,8 @@ models:
 vars:
   # Box score stats that get rolling averages in the feature tables.
   form_stats: [minutes, pts, reb, ast, fg3m, stl, blk, tov, fga, fg3a, fta]
+  # Box score stats the player models predict (dim_market.stat).
+  predicted_stats: [pts, reb, ast, fg3m, stl, blk, tov]
   # A player is offered for an upcoming game if he played this recently.
   recent_days: 21
   # A team's regulars: players averaging at least this many minutes over
