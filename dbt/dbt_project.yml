@@ -29,3 +29,7 @@ vars:
   form_stats: [minutes, pts, reb, ast, fg3m, stl, blk, tov, fga, fg3a, fta]
   # A player is offered for an upcoming game if he played this recently.
   recent_days: 21
+  # A team's regulars: players averaging at least this many minutes over
+  # their last 10 games, whose last game was for the team and this recent.
+  regular_minutes: 20
+  regular_days: 30

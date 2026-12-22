@@ -463,7 +463,23 @@ For a game not yet played, the players offered are those now on each team
 who were in a box score in the last 21 days. The last-10 average in this
 table is also the baseline every model is scored against.
 
-Not in the table yet: who is missing from each team.
+### 2026-12-21: How "regular players missing" is counted
+A team's regulars for a game are the players whose latest earlier game was
+for that team, within 30 days, and who averaged 20 or more minutes over
+their last 10 games. That gives 7 or 8 regulars for most teams. The features
+are how many of them are missing and the minutes and points they usually
+bring, for the player's own team and for the opponent.
+
+In finished games, teams missing 60 or more regular minutes scored about 3
+fewer points and won about 40% of the time, against 52% at full strength, so
+the feature carries a real signal.
+
+Known gap between the two sources: box scores show 1.2 regulars missing per
+team per game; the pregame injury report, on the few days it covers so far,
+shows 0.6. The report misses late scratches and rest days, and only a plain
+"Out" status counts. So a model trained on box scores will see fewer absences
+live than it learned from. This will be measured again once there are more
+days with both sources.
 
 ---
 

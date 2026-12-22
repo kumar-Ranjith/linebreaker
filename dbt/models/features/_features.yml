@@ -15,6 +15,19 @@ models:
           arguments:
             columns: [team_id, game_id]
 
+  - name: int_team_availability
+    description: Regular players missing from each team in each game, and what they usually bring.
+    data_tests:
+      - unique_key_combination:
+          arguments:
+            columns: [team_id, game_id]
+    columns:
+      - name: availability_source
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['box_score', 'injury_report']
+
   - name: fct_player_features
     description: >
       One row per player per game, played or upcoming, holding only what was

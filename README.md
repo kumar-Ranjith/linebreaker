@@ -63,7 +63,7 @@ advice and no profit claims.
   every night after the Silver load and saved as one DuckDB file in private
   storage. It has no prediction tables yet
 - `dbt/models/features/`, the player feature table: rolling averages, rest
-  days, team and opponent form, for played and upcoming games, using only
+  days, team and opponent form, regular players missing on each side, for played and upcoming games, using only
   games that started earlier. Two tests fail the build if a feature ever
   includes the game being predicted. No model is trained on it yet
 - `docs/decisions.md`, a running log of design choices and problems

@@ -89,7 +89,17 @@ select
     team.off_rating_avg_last10 as team_off_rating_last10,
     team.pace_avg_last10 as team_pace_last10,
     opponent.def_rating_avg_last10 as opponent_def_rating_last10,
-    opponent.pace_avg_last10 as opponent_pace_last10
+    opponent.pace_avg_last10 as opponent_pace_last10,
+
+    -- Regular players missing from each side. A team with no regulars yet
+    -- (the first games in the data) has no row, which reads as none missing.
+    coalesce(team_out.regulars_out, 0) as team_regulars_out,
+    coalesce(team_out.minutes_out, 0) as team_minutes_out,
+    coalesce(team_out.pts_out, 0) as team_pts_out,
+    coalesce(opponent_out.regulars_out, 0) as opponent_regulars_out,
+    coalesce(opponent_out.minutes_out, 0) as opponent_minutes_out,
+    coalesce(opponent_out.pts_out, 0) as opponent_pts_out,
+    case when spine.is_final then 'box_score' else 'injury_report' end as availability_source
 from spine
 asof left join {{ ref('int_player_form') }} as form
     on spine.player_id = form.player_id and spine.game_ts > form.game_ts
@@ -97,3 +107,7 @@ asof left join {{ ref('int_team_form') }} as team
     on spine.team_id = team.team_id and spine.game_ts > team.game_ts
 asof left join {{ ref('int_team_form') }} as opponent
     on spine.opponent_team_id = opponent.team_id and spine.game_ts > opponent.game_ts
+left join {{ ref('int_team_availability') }} as team_out
+    on spine.game_id = team_out.game_id and spine.team_id = team_out.team_id
+left join {{ ref('int_team_availability') }} as opponent_out
+    on spine.game_id = opponent_out.game_id and spine.opponent_team_id = opponent_out.team_id

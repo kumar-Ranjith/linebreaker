@@ -9,6 +9,7 @@ with played as (
     select
         f.player_id,
         f.game_id,
+        f.team_id,
         f.season,
         f.game_date,
         coalesce(g.tip_time_utc, f.game_date::timestamptz) as game_ts,
@@ -22,9 +23,12 @@ with played as (
 select
     player_id,
     game_id,
+    team_id,
     season,
     game_date,
     game_ts,
+    -- When the player next played. Until then this row is his latest form.
+    lead(game_ts) over (partition by player_id order by game_ts, game_id) as next_game_ts,
     count(*) over season_to_date as games_played_season,
     count(*) over last_10 as games_in_last_10,
     {% for stat in stats %}
