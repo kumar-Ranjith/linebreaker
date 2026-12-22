@@ -137,7 +137,7 @@ def test_every_game_after_the_start_is_predicted_once_per_model():
     for _name, rows in predictions.groupby("model"):
         assert len(rows) == len(after_start)
         assert not rows.duplicated(["player_id", "game_id"]).any()
-    assert set(predictions["model"]) == {"baseline_last10", "ridge", "boosting"}
+    assert set(predictions["model"]) == {"baseline_last10", *backtest.MODELS}
 
 
 def test_the_baseline_prediction_is_the_last_10_average():
@@ -604,3 +604,28 @@ def test_a_reference_column_is_scored_as_it_is_next_to_the_baseline():
 def test_the_median_reference_is_not_a_model_feature():
     for market in dataset.MARKETS:
         assert dataset.median_baseline_column(market) not in dataset.FEATURES
+
+
+# --- Averages and typical games ---------------------------------------------------
+
+
+def skewed_frame():
+    """A stat that is usually small and now and then large, like blocks."""
+    frame = made_up_frame(days=80)
+    rng = np.random.default_rng(1)
+    frame["target"] = np.where(rng.random(len(frame)) < 0.2, 10.0, 0.0)
+    return frame
+
+
+def test_the_mean_model_aims_at_the_average_and_the_other_at_the_typical_game():
+    predictions = backtest.walk_forward(
+        skewed_frame(),
+        FEATURES,
+        "pts_avg_last10",
+        models={"boosting": backtest.boosting, "boosting_mean": backtest.boosting_mean},
+        min_train_rows=300,
+    )
+    average = predictions.groupby("model")["predicted_value"].mean()
+
+    assert average["boosting"] < 0.5  # the typical game is 0
+    assert 1.2 < average["boosting_mean"] < 2.8  # the average is 2

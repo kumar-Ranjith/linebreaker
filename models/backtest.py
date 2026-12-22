@@ -63,7 +63,26 @@ def boosting():
     )
 
 
-MODELS: dict[str, Callable] = {"ridge": ridge, "boosting": boosting}
+def boosting_mean():
+    """The same trees, trained to make the squared error small. That aims
+    at a player's average rather than his typical game. It scores a little
+    worse on absolute error, but averages can be added up, which combos
+    (points + rebounds + assists) and fantasy points need."""
+    return HistGradientBoostingRegressor(
+        loss="squared_error",
+        learning_rate=0.05,
+        max_iter=200,
+        max_depth=4,
+        min_samples_leaf=40,
+        random_state=0,
+    )
+
+
+MODELS: dict[str, Callable] = {
+    "ridge": ridge,
+    "boosting": boosting,
+    "boosting_mean": boosting_mean,
+}
 LINE = "sportsbook_line"
 
 

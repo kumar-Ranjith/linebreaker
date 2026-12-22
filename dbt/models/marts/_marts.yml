@@ -242,7 +242,7 @@ models:
           - not_null
 
   - name: fct_prediction
-    description: One row per prediction, live or backtest, as it counts for scoring.
+    description: One row per prediction, live or backtest, single stat or combo, as it counts for scoring.
     columns:
       - name: prediction_id
         data_tests:

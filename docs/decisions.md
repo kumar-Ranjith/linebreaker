@@ -634,8 +634,10 @@ Other things the review showed, not yet acted on:
   aims at the middle value. Fine for absolute error, wrong for totals such
   as fantasy points, which will need the average.
 - In a player's first game of a season, when his form is from the season
-  before, the baseline is better than boosting (4.85 against 5.07 on 390
-  games).
+  before, every forecast is worse than usual: the baseline misses by 5.07
+  points and boosting by 4.85, on 390 games. (This entry first had the two
+  numbers the wrong way round; see the entry of the same day on a fallback
+  that was built and removed.)
 - The 2025 season is only backfilled to 2025-12-01, so all of this is
   still provisional.
 
@@ -655,6 +657,40 @@ predicting, so a live prediction is made exactly the way a backtest one is.
 
 What "live" does not mean: the prediction is made about 14 hours before an
 evening game, not at tip-off. Late injury news is not in it.
+
+### 2026-12-22: Combos are the sum of a model's predictions for the parts
+Points + rebounds + assists and the three pairs are not modelled on their
+own. `int_prediction_combo` adds up the same model's predictions for the
+parts, for the same player and game, and only when every part is there.
+
+Only forecasts of an average can be added up. The first boosting model aims
+at a player's typical game, which is what the error measure rewards, and
+runs about 0.5 points low on average. Adding three such forecasts would be
+lower still. So a second boosting model was added, trained on squared error,
+which aims at the average. Combos use it, Ridge and the last-10 average.
+
+First combo scores (provisional, 13,251 player games, mean absolute error):
+
+| Combo | Last-10 average | Ridge | Boosting (average) |
+|---|---|---|---|
+| Points + rebounds + assists | 6.04 | 5.91 | 5.97 |
+| Points + rebounds | 5.55 | 5.46 | 5.50 |
+| Points + assists | 5.07 | 4.97 | 5.02 |
+| Rebounds + assists | 2.62 | 2.57 | 2.60 |
+
+Ridge is best on all four. No sportsbook lines are saved for combos.
+
+### 2026-12-22: Problem: a fallback built on a number read backwards
+The edge case review reported that in a player's first game of a season the
+baseline beat boosting, 4.85 against 5.07. A fallback was built on that:
+every model would give the last-10 average for such games. The next
+backtest got slightly worse, not better (boosting on points went from 4.501
+to 4.507). Checking why showed the two numbers had been read in the wrong
+order from a query result: the baseline was the 5.07.
+
+The fallback was removed and the review entry corrected. What caught it was
+rerunning the backtest after the change and comparing with the run before,
+which is now done for every change to a model.
 
 ---
 

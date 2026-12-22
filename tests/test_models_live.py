@@ -10,7 +10,7 @@ duckdb = pytest.importorskip("duckdb")
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
-from models import dataset, predict_live, store  # noqa: E402
+from models import backtest, dataset, predict_live, store  # noqa: E402
 
 NOW = datetime(2026, 12, 22, 10, 30, tzinfo=UTC)
 MARKET = "player_points"
@@ -66,8 +66,8 @@ def test_every_model_and_reference_predicts_each_player_in_a_game_tonight():
     made = predict_live.live_predictions(frame, MARKET, NOW)
 
     assert set(made["game_id"]) == {9001}
-    assert set(made["model"]) == {"baseline_last10", "baseline_median10", "ridge", "boosting"}
-    assert len(made) == 4 * 3
+    assert set(made["model"]) == {"baseline_last10", "baseline_median10", *backtest.MODELS}
+    assert len(made) == 5 * 3
     assert (made["predicted_value"] >= 0).all()
 
 
@@ -103,7 +103,7 @@ def test_a_missing_median_drops_that_reference_only():
     )
     made = predict_live.live_predictions(frame, MARKET, NOW)
 
-    assert set(made["model"]) == {"baseline_last10", "ridge", "boosting"}
+    assert set(made["model"]) == {"baseline_last10", *backtest.MODELS}
 
 
 def test_training_uses_finished_games_only_and_records_the_last_day_seen():

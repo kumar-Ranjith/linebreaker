@@ -68,7 +68,7 @@ advice and no profit claims.
   games that started earlier. Two tests fail the build if a feature ever
   includes the game being predicted. - `models/`, the start of the player models: a walk-forward backtest that
   trains on earlier games and predicts later ones, Ridge regression and gradient
-  boosting for seven stats scored next to the last-10 baseline and, for
+  boosting for seven stats and four combos, scored next to the last-10 baseline and, for
   points, next to the sportsbook line, and predictions saved as append-only
   files. The runs so far are provisional; see the decisions log
 - `docs/decisions.md`, a running log of design choices and problems

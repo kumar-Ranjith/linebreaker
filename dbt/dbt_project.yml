@@ -27,8 +27,27 @@ models:
 vars:
   # Box score stats that get rolling averages in the feature tables.
   form_stats: [minutes, pts, reb, ast, fg3m, stl, blk, tov, fga, fg3a, fta]
-  # Box score stats the player models predict (dim_market.stat).
+  # Box score stats the player models predict.
   predicted_stats: [pts, reb, ast, fg3m, stl, blk, tov]
+  # Market key -> the stat it predicts.
+  stat_markets:
+    player_points: pts
+    player_rebounds: reb
+    player_assists: ast
+    player_threes: fg3m
+    player_steals: stl
+    player_blocks: blk
+    player_turnovers: tov
+  # Combo market -> the stat markets it adds up.
+  combo_markets:
+    player_points_rebounds_assists: [player_points, player_rebounds, player_assists]
+    player_points_rebounds: [player_points, player_rebounds]
+    player_points_assists: [player_points, player_assists]
+    player_rebounds_assists: [player_rebounds, player_assists]
+  # Forecasts that can be added up. A forecast of a player's average adds up
+  # to a forecast of the average of the sum. One aimed at his typical
+  # (middle) game does not, so those models are left out of combos.
+  additive_models: [baseline_last10, ridge, boosting_mean]
   # A player is offered for an upcoming game if he played this recently.
   recent_days: 21
   # A team's regulars: players averaging at least this many minutes over
