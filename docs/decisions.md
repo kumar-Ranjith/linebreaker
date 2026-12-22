@@ -410,20 +410,66 @@ of tip times on its own, or a second time close to tip, would need more
 credits than the free plan has. Results will state the gap between snapshot
 and tip-off.
 
+### 2026-12-21: Predict for everyone with recent games, score only those who played
+A prediction is made for every player with recent games. It is scored only
+if the player played. The model does not predict whether someone plays.
+
+What this hides: a prediction for a player who then sits out is dropped, not
+counted as an error. Results will report how many predictions were dropped
+this way. Sportsbooks void a prop when the player does not play, so the
+comparison with the line follows the same rule.
+
+### 2026-12-21: Live and backtest predictions are kept apart
+Every prediction carries a `prediction_mode`: `live` if it was saved before
+tip-off, `backtest` if it was made later about a past game. The two are
+reported separately. Live results are the stronger evidence, because they
+cannot be tuned after the fact.
+
+### 2026-12-21: Who is missing comes from box scores for past games
+Injury reports only exist from 2026-12-20. For the three earlier seasons the
+features use the box score: which of a team's regular players did not play.
+For a game not yet played, the same feature is filled from the last injury
+report before tip-off.
+
+The two sources are not the same thing. The box score knows who sat; the
+report knows who was listed as out beforehand, and players are sometimes
+ruled out late. So the feature is cleaner in training than it will be live.
+Results will say so, and live scores are reported apart from backtests.
+
+### 2026-12-21: No Airflow
+GitHub Actions runs every job and a Cloudflare Worker starts them on time.
+Airflow would only be a local demo of the same tasks, not what runs the
+pipeline, so it is left out and the project claims no Airflow work.
+
+### 2026-12-21: Lines stay on the free plan
+Lines closer to tip-off would need a paid plan. For now the project stays on
+the free 500 credits and states the gap between each snapshot and tip-off.
+To be looked at again once there are results.
+
+### 2026-12-21: Features are read from the previous game's row
+The feature table has one row per player per game, for games played and
+games still to come. Rolling averages (last 5, last 10, season to date) are
+first worked out as they stood right after each game a player played. A
+game's features are then read from the newest such row that started before
+it, with an asof join on tip-off time. A game's own stats can therefore
+never be in its own features.
+
+Two tests guard this. One checks the newest game behind each row started
+earlier. The other works two features out again a different way, by joining
+each row to strictly earlier games, and compares. Changing the join from
+"before" to "at or before" on purpose made both fail on 9,148 rows.
+
+For a game not yet played, the players offered are those now on each team
+who were in a box score in the last 21 days. The last-10 average in this
+table is also the baseline every model is scored against.
+
+Not in the table yet: who is missing from each team.
+
 ---
 
 ## Open (not yet decided)
 
-1. Decided 2026-12-20, see "The Odds API is the line source" above.
-2. **Scheduler.** With the pipeline in the cloud, GitHub Actions does the
-   scheduling. Whether Airflow stays as a local demo of the same tasks.
-3. Decided 2026-12-21: the DuckDB warehouse is a file in object storage, see above.
-4. Decided 2026-12-20: three prior seasons are backfilled, see above.
-5. **Live and backtest predictions.** A `prediction_mode` column on
-   `fct_prediction`, with the two reported separately. Only predictions saved
-   before tip count as live.
-6. **Results summary file.** Besides matplotlib charts, the results step
-   writes one small JSON file of aggregate metrics to `docs/results/`, which
-   the portfolio site reads to draw its own charts.
-7. **Players who do not play.** Predict for every player with recent games
-   and score only those who played. To be stated in results.
+1. **Results summary file.** Besides matplotlib charts, the results step
+   could write one small JSON file of aggregate metrics to `docs/results/`,
+   which the portfolio site reads to draw its own charts. To be decided at
+   the results stage.

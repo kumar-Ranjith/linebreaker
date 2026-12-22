@@ -1,0 +1,43 @@
+version: 2
+
+models:
+  - name: int_player_form
+    description: A player's rolling averages as they stood right after each game he played.
+    data_tests:
+      - unique_key_combination:
+          arguments:
+            columns: [player_id, game_id]
+
+  - name: int_team_form
+    description: A team's rolling ratings and pace as they stood right after each game.
+    data_tests:
+      - unique_key_combination:
+          arguments:
+            columns: [team_id, game_id]
+
+  - name: fct_player_features
+    description: >
+      One row per player per game, played or upcoming, holding only what was
+      known before tip-off. The last-10 average of each stat is also the
+      baseline the models are scored against.
+    data_tests:
+      - unique_key_combination:
+          arguments:
+            columns: [player_id, game_id]
+    columns:
+      - name: player_id
+        data_tests:
+          - not_null
+      - name: game_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_game')
+                field: game_id
+      - name: team_id
+        data_tests:
+          - not_null
+      - name: game_ts
+        data_tests:
+          - not_null

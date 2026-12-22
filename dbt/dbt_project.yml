@@ -20,3 +20,12 @@ models:
     marts:
       +materialized: table
       +schema: marts
+    features:
+      +materialized: table
+      +schema: features
+
+vars:
+  # Box score stats that get rolling averages in the feature tables.
+  form_stats: [minutes, pts, reb, ast, fg3m, stl, blk, tov, fga, fg3a, fta]
+  # A player is offered for an upcoming game if he played this recently.
+  recent_days: 21

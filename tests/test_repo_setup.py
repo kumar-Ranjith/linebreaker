@@ -12,7 +12,7 @@ EXPECTED_DIRS = [
     "transform/spark",
     "dbt",
     "models",
-    "dags",
+    "scheduler",
     "scripts",
     "tests",
     "docs",

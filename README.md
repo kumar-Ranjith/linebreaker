@@ -62,6 +62,10 @@ advice and no profit claims.
   line facts; injury status before each game), with tests on keys, joins and market names. It is rebuilt
   every night after the Silver load and saved as one DuckDB file in private
   storage. It has no prediction tables yet
+- `dbt/models/features/`, the player feature table: rolling averages, rest
+  days, team and opponent form, for played and upcoming games, using only
+  games that started earlier. Two tests fail the build if a feature ever
+  includes the game being predicted. No model is trained on it yet
 - `docs/decisions.md`, a running log of design choices and problems
 
 ## Plan
@@ -74,9 +78,9 @@ The stages, in order.
 | 1 | Collect odds and NBA stats daily with GitHub Actions | Running, past seasons still backfilling |
 | 2 | Silver layer: PySpark and Apache Iceberg | Running nightly |
 | 3 | Gold layer: dbt star schema in DuckDB | In progress: star schema builds nightly; docs and fantasy scoring left |
-| 4 | Player stat models | Not started |
+| 4 | Player stat models | Started: feature table and leakage tests only |
 | 5 | Team models: total, spread, win probability | Not started |
-| 6 | Nightly automation with Airflow | Not started |
+| 6 | Nightly automation: predict and score in the nightly run | Not started |
 | 7 | Results and write-up | Not started |
 
 ### Line data coverage
@@ -110,7 +114,6 @@ ingest/            pulls from The Odds API and balldontlie
 transform/spark/   bronze to silver jobs
 dbt/               star schema, tests, docs
 models/            training and prediction code
-dags/              Airflow DAG
 scheduler/         Cloudflare Worker that starts the workflows (JavaScript)
 scripts/           one-off and reporting scripts
 tests/             pytest

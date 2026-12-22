@@ -30,10 +30,8 @@ dbt/dbt_packages/
 dbt/logs/
 dbt/.user.yml
 
-# Airflow
-dags/__pycache__/
+# Logs
 logs/
-airflow.db
 
 # Spark
 spark-warehouse/
