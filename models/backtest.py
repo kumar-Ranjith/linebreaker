@@ -10,8 +10,9 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 
 import pandas as pd
+from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.impute import SimpleImputer
-from sklearn.linear_model import Ridge
+from sklearn.linear_model import RidgeCV
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
@@ -27,14 +28,41 @@ class Fold:
     test_end: date
 
 
+RIDGE_PENALTIES = (1.0, 10.0, 100.0, 1000.0)
+
+
 def ridge():
     """Linear model with a penalty on large weights. Missing values (a
     season average in a player's first game) are filled with the median,
-    and every feature is put on the same scale so the penalty is fair."""
-    return make_pipeline(SimpleImputer(strategy="median"), StandardScaler(), Ridge(alpha=10.0))
+    and every feature is put on the same scale so the penalty is fair.
+
+    The size of the penalty is picked from a short list each time the model
+    is trained, by cross-validation inside the training rows only. The
+    block being predicted plays no part in the choice."""
+    return make_pipeline(
+        SimpleImputer(strategy="median"), StandardScaler(), RidgeCV(alphas=RIDGE_PENALTIES)
+    )
 
 
-MODELS: dict[str, Callable] = {"ridge": ridge}
+def boosting():
+    """Many small decision trees, each one correcting the ones before. It
+    can pick up effects a straight line cannot, such as a feature that only
+    matters above some level, and it handles missing values itself.
+
+    It is trained to make the absolute error small, the same measure the
+    models are scored on. The settings are fixed, not tuned."""
+    return HistGradientBoostingRegressor(
+        loss="absolute_error",
+        learning_rate=0.05,
+        max_iter=200,
+        max_depth=4,
+        min_samples_leaf=40,
+        random_state=0,
+    )
+
+
+MODELS: dict[str, Callable] = {"ridge": ridge, "boosting": boosting}
+LINE = "sportsbook_line"
 
 
 def make_folds(frame: pd.DataFrame, min_train_rows: int, block_days: int) -> list[Fold]:
@@ -71,6 +99,8 @@ def walk_forward(
     """
     models = MODELS if models is None else models
     keep = ["player_id", "game_id", "game_date", "season"]
+    if "line" in frame.columns:
+        keep.append("line")
     out = []
     for fold in make_folds(frame, min_train_rows, block_days):
         train = frame[frame["game_date"] < fold.test_start]
@@ -102,3 +132,37 @@ def score(predictions: pd.DataFrame, by: list[str] | None = None) -> pd.DataFram
     groups = [*(by or []), "model"]
     table = scored.groupby(groups)["abs_error"].agg(mae="mean", predictions="count")
     return table.reset_index()
+
+
+def score_against_line(predictions: pd.DataFrame) -> pd.DataFrame:
+    """Compare each model with the sportsbook line, on the games that have one.
+
+    Every row of the result covers the same player games. ``mae`` is the
+    model's error there and ``line_mae`` the error of the line itself, read
+    as a forecast. ``side_hit_rate`` asks a different question: when the
+    model disagrees with the line, how often is it on the right side? A
+    coin would score 0.5. Games that land exactly on the line, and
+    predictions equal to it, are left out of that rate.
+    """
+    columns = ["model", "predictions", "mae", "line_mae", "sides_taken", "side_hit_rate"]
+    if "line" not in predictions.columns:
+        return pd.DataFrame(columns=columns)
+    rows = predictions[predictions["line"].notna()]
+    out = []
+    for model, group in rows.groupby("model"):
+        took_over = group["predicted_value"] > group["line"]
+        went_over = group["actual_value"] > group["line"]
+        decided = (group["predicted_value"] != group["line"]) & (
+            group["actual_value"] != group["line"]
+        )
+        out.append(
+            {
+                "model": model,
+                "predictions": len(group),
+                "mae": (group["predicted_value"] - group["actual_value"]).abs().mean(),
+                "line_mae": (group["line"] - group["actual_value"]).abs().mean(),
+                "sides_taken": int(decided.sum()),
+                "side_hit_rate": (took_over == went_over)[decided].mean(),
+            }
+        )
+    return pd.DataFrame(out, columns=columns)

@@ -512,6 +512,37 @@ This is a first run, not a result: the past seasons are still being
 backfilled, the Ridge penalty has not been tuned, and nothing has been
 compared with sportsbook lines yet.
 
+### 2026-12-22: Second backtest: gradient boosting and seven stats (provisional)
+Gradient boosting was added next to Ridge, and Ridge now picks its penalty
+from a short list each time it is trained, using the training rows only.
+Mean absolute error on 13,251 player games:
+
+| Stat | Last-10 baseline | Ridge | Gradient boosting |
+|---|---|---|---|
+| Points | 4.61 | 4.54 | 4.50 |
+| Rebounds | 1.90 | 1.90 | 1.89 |
+| Assists | 1.35 | 1.33 | 1.32 |
+| Threes | 0.90 | 0.90 | 0.85 |
+| Steals | 0.72 | 0.72 | 0.69 |
+| Blocks | 0.50 | 0.53 | 0.45 |
+| Turnovers | 0.92 | 0.90 | 0.88 |
+
+Boosting beats the baseline on every stat, by 1% to 11%. Part of that gain
+on the rare stats (blocks, steals, threes) is the measure, not basketball:
+boosting is trained to make the absolute error small, which pulls its
+predictions towards a player's typical game, while an average is pulled up
+by his few big games. Ridge is no better than the baseline on rebounds,
+threes and steals, and worse on blocks.
+
+Against the sportsbook line for points, on the 114 player games that have
+one so far: the line misses by 4.37, Ridge by 4.61, boosting by 4.76 and the
+baseline by 4.83. The models were on the right side of the line 41% to 44%
+of the time. The line is ahead, and 114 games are far too few to say by how
+much.
+
+Still provisional: the backfill is not finished and the boosting settings
+are fixed, not tuned.
+
 ---
 
 ## Open (not yet decided)

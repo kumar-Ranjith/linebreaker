@@ -137,7 +137,7 @@ def test_every_game_after_the_start_is_predicted_once_per_model():
     for _name, rows in predictions.groupby("model"):
         assert len(rows) == len(after_start)
         assert not rows.duplicated(["player_id", "game_id"]).any()
-    assert set(predictions["model"]) == {"baseline_last10", "ridge"}
+    assert set(predictions["model"]) == {"baseline_last10", "ridge", "boosting"}
 
 
 def test_the_baseline_prediction_is_the_last_10_average():
@@ -183,6 +183,122 @@ def test_ridge_copes_with_missing_feature_values():
 
     predictions = backtest.walk_forward(frame, FEATURES, "pts_avg_last10", min_train_rows=200)
     assert predictions["predicted_value"].notna().all()
+
+
+def test_boosting_copes_with_missing_values_and_beats_the_baseline():
+    frame = made_up_frame()
+    frame.loc[frame.index % 7 == 0, "noise"] = np.nan
+    predictions = backtest.walk_forward(
+        frame,
+        FEATURES,
+        "pts_avg_last10",
+        models={"boosting": backtest.boosting},
+        min_train_rows=200,
+    )
+    mae = backtest.score(predictions).set_index("model")["mae"]
+
+    assert predictions["predicted_value"].notna().all()
+    assert mae["boosting"] < mae["baseline_last10"] / 2
+
+
+def test_the_same_data_gives_the_same_predictions_twice():
+    first = backtest.walk_forward(made_up_frame(), FEATURES, "pts_avg_last10", min_train_rows=200)
+    second = backtest.walk_forward(made_up_frame(), FEATURES, "pts_avg_last10", min_train_rows=200)
+
+    assert first["predicted_value"].equals(second["predicted_value"])
+
+
+# --- Against the sportsbook line -------------------------------------------------
+
+
+def line_rows(model, rows):
+    """rows: (predicted, line, actual)."""
+    return pd.DataFrame(
+        [
+            {"model": model, "predicted_value": p, "line": line, "actual_value": a}
+            for p, line, a in rows
+        ]
+    )
+
+
+def test_line_scores_use_only_games_that_have_a_line():
+    predictions = line_rows("m", [(20, 18.5, 22), (10, None, 30), (9, 10.5, 8)])
+    result = backtest.score_against_line(predictions).iloc[0]
+
+    assert result["predictions"] == 2
+    assert result["mae"] == 1.5  # |20-22| and |9-8|
+    assert result["line_mae"] == 3.0  # |18.5-22| and |10.5-8|
+
+
+def test_side_hit_rate_counts_being_on_the_right_side_of_the_line():
+    predictions = line_rows(
+        "m",
+        [
+            (20, 18.5, 22),  # said over, went over: right
+            (9, 10.5, 8),  # said under, went under: right
+            (25, 22.5, 20),  # said over, went under: wrong
+            (12, 14.5, 17),  # said under, went over: wrong
+        ],
+    )
+    result = backtest.score_against_line(predictions).iloc[0]
+
+    assert result["sides_taken"] == 4
+    assert result["side_hit_rate"] == 0.5
+
+
+def test_pushes_and_predictions_equal_to_the_line_take_no_side():
+    predictions = line_rows(
+        "m",
+        [
+            (20, 18.0, 18),  # landed exactly on the line
+            (18.5, 18.5, 25),  # prediction equals the line
+            (20, 18.5, 22),  # a real call, and right
+        ],
+    )
+    result = backtest.score_against_line(predictions).iloc[0]
+
+    assert (result["predictions"], result["sides_taken"]) == (3, 1)
+    assert result["side_hit_rate"] == 1.0
+
+
+def test_each_model_is_scored_against_the_line_separately():
+    predictions = pd.concat(
+        [line_rows("a", [(20, 18.5, 22)]), line_rows("b", [(15, 18.5, 22)])], ignore_index=True
+    )
+    result = backtest.score_against_line(predictions).set_index("model")
+
+    assert result.loc["a", "side_hit_rate"] == 1.0
+    assert result.loc["b", "side_hit_rate"] == 0.0
+    assert result.loc["a", "line_mae"] == result.loc["b", "line_mae"] == 3.5
+
+
+def test_no_line_column_or_no_lines_gives_an_empty_table():
+    without_column = pd.DataFrame({"model": ["m"], "predicted_value": [1.0], "actual_value": [2.0]})
+
+    assert len(backtest.score_against_line(without_column)) == 0
+    assert len(backtest.score_against_line(line_rows("m", [(1, None, 2)]))) == 0
+
+
+def test_the_line_travels_with_each_prediction():
+    frame = made_up_frame()
+    frame["line"] = np.where(frame["player_id"] == 0, 9.5, np.nan)
+    predictions = backtest.walk_forward(frame, FEATURES, "pts_avg_last10", min_train_rows=200)
+
+    with_line = predictions[predictions["line"].notna()]
+    assert set(with_line["player_id"]) == {0}
+    assert "line" not in FEATURES and "line" not in dataset.FEATURES
+
+
+# --- Markets ---------------------------------------------------------------------
+
+
+def test_every_market_is_in_the_market_dimension_and_has_a_baseline():
+    seed = pd.read_csv("dbt/seeds/dim_market.csv")
+    known = set(seed[seed["level"] == "player"]["market_key"])
+
+    assert set(dataset.MARKETS) <= known
+    for market in dataset.MARKETS:
+        assert dataset.baseline_column(market) in dataset.FEATURES
 
 
 # --- Which rows count ------------------------------------------------------------

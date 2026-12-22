@@ -11,6 +11,12 @@ import pandas as pd
 # Market key -> the box score column it predicts.
 MARKETS = {
     "player_points": "pts",
+    "player_rebounds": "reb",
+    "player_assists": "ast",
+    "player_threes": "fg3m",
+    "player_steals": "stl",
+    "player_blocks": "blk",
+    "player_turnovers": "tov",
 }
 
 FORM_STATS = ["minutes", "pts", "reb", "ast", "fg3m", "stl", "blk", "tov", "fga", "fg3a", "fta"]
@@ -46,20 +52,35 @@ def baseline_column(market_key: str) -> str:
 
 def load_frame(con: duckdb.DuckDBPyConnection, market_key: str, schema: str = "") -> pd.DataFrame:
     """Features for every player and game, with ``target`` and ``played``
-    filled in for finished games. ``schema`` is a prefix such as ``gold.``
-    when the warehouse file is attached under a name."""
+    filled in for finished games, and ``line`` where sportsbooks posted one.
+    ``schema`` is a prefix such as ``gold.`` when the warehouse file is
+    attached under a name.
+
+    ``line`` is the middle (median) of the books' main lines. Each game is
+    pulled once, so there is one snapshot per book."""
     stat = MARKETS[market_key]
     frame = con.execute(
         f"""
+        with lines as (
+            select player_id, game_id, median(line) as line, count(distinct book_key) as books
+            from {schema}marts.fct_player_prop_line
+            where market_key = ? and is_main_line and player_id is not null and game_id is not null
+            group by player_id, game_id
+        )
         select
             f.*,
             p.{stat} as target,
-            coalesce(p.played, false) as played
+            coalesce(p.played, false) as played,
+            lines.line,
+            lines.books as line_books
         from {schema}features.fct_player_features as f
         left join {schema}marts.fct_player_game as p
             on f.player_id = p.player_id and f.game_id = p.game_id
+        left join lines
+            on f.player_id = lines.player_id and f.game_id = lines.game_id
         order by f.game_ts, f.game_id, f.player_id
-        """
+        """,
+        [market_key],
     ).df()
     return prepare(frame)
 
