@@ -237,6 +237,8 @@ unit_tests:
           - {player_id: 1, game_id: 1, market_key: player_points, book_key: a, line: 19.5, is_main_line: true}
           - {player_id: 1, game_id: 1, market_key: player_points, book_key: b, line: 20.5, is_main_line: true}
           - {player_id: 1, game_id: 1, market_key: player_points, book_key: b, line: 29.5, is_main_line: false}
+      - input: ref('fantasy_scoring')
+        rows: []
       - input: ref('fct_prediction')
         rows:
           - {prediction_id: x, market_key: player_points, player_id: 1, game_id: 1, predicted_value: 20}
@@ -274,6 +276,114 @@ unit_tests:
         - {market_key: player_points_rebounds, model_name: ridge, player_id: 1, game_id: 1, predicted_value: 24, predicted_at_ts: "2026-12-22 01:00:00+00", train_end_date: "2026-12-01"}
         - {market_key: player_rebounds_assists, model_name: ridge, player_id: 1, game_id: 1, predicted_value: 10, predicted_at_ts: "2026-12-22 02:00:00+00", train_end_date: "2026-11-30"}
         - {market_key: player_points_rebounds_assists, model_name: ridge, player_id: 1, game_id: 1, predicted_value: 30, predicted_at_ts: "2026-12-22 02:00:00+00", train_end_date: "2026-11-30"}
+
+  - name: fantasy_points_are_the_site_values_times_one_models_stats
+    description: >
+      Ridge has all seven stats for player 1: 20 points, 2 threes, 8
+      rebounds, 6 assists, 1 steal, 1 block, 2 turnovers. DraftKings:
+      20 + 1 + 10 + 9 + 2 + 2 - 1 = 43, with no bonus in a prediction.
+      FanDuel: 20 + 0 + 9.6 + 9 + 3 + 3 - 2 = 42.6. Player 2 has only
+      points, so no fantasy prediction. Boosting aims at the typical game
+      and is never added up.
+    model: int_prediction_fantasy
+    given:
+      - input: ref('dim_market')
+        rows:
+          - {market_key: player_points, stat: pts}
+          - {market_key: player_threes, stat: fg3m}
+          - {market_key: player_rebounds, stat: reb}
+          - {market_key: player_assists, stat: ast}
+          - {market_key: player_steals, stat: stl}
+          - {market_key: player_blocks, stat: blk}
+          - {market_key: player_turnovers, stat: tov}
+      - input: ref('fantasy_scoring')
+        rows:
+          - {market_key: player_fantasy_draftkings, stat: pts, points: 1}
+          - {market_key: player_fantasy_draftkings, stat: fg3m, points: 0.5}
+          - {market_key: player_fantasy_draftkings, stat: reb, points: 1.25}
+          - {market_key: player_fantasy_draftkings, stat: ast, points: 1.5}
+          - {market_key: player_fantasy_draftkings, stat: stl, points: 2}
+          - {market_key: player_fantasy_draftkings, stat: blk, points: 2}
+          - {market_key: player_fantasy_draftkings, stat: tov, points: -0.5}
+          - {market_key: player_fantasy_draftkings, stat: double_double, points: 1.5}
+          - {market_key: player_fantasy_draftkings, stat: triple_double, points: 3}
+          - {market_key: player_fantasy_fanduel, stat: pts, points: 1}
+          - {market_key: player_fantasy_fanduel, stat: fg3m, points: 0}
+          - {market_key: player_fantasy_fanduel, stat: reb, points: 1.2}
+          - {market_key: player_fantasy_fanduel, stat: ast, points: 1.5}
+          - {market_key: player_fantasy_fanduel, stat: stl, points: 3}
+          - {market_key: player_fantasy_fanduel, stat: blk, points: 3}
+          - {market_key: player_fantasy_fanduel, stat: tov, points: -1}
+      - input: ref('int_prediction_saved')
+        rows:
+          - {prediction_mode: backtest, market_key: player_points, model_name: ridge, model_version: v1, player_id: 1, game_id: 1, predicted_value: 20, predicted_at_ts: "2026-12-22 01:00:00+00", train_end_date: "2026-12-01"}
+          - {prediction_mode: backtest, market_key: player_threes, model_name: ridge, model_version: v1, player_id: 1, game_id: 1, predicted_value: 2, predicted_at_ts: "2026-12-22 01:00:00+00", train_end_date: "2026-12-01"}
+          - {prediction_mode: backtest, market_key: player_rebounds, model_name: ridge, model_version: v1, player_id: 1, game_id: 1, predicted_value: 8, predicted_at_ts: "2026-12-22 01:00:00+00", train_end_date: "2026-12-01"}
+          - {prediction_mode: backtest, market_key: player_assists, model_name: ridge, model_version: v1, player_id: 1, game_id: 1, predicted_value: 6, predicted_at_ts: "2026-12-22 02:00:00+00", train_end_date: "2026-11-30"}
+          - {prediction_mode: backtest, market_key: player_steals, model_name: ridge, model_version: v1, player_id: 1, game_id: 1, predicted_value: 1, predicted_at_ts: "2026-12-22 01:00:00+00", train_end_date: "2026-12-01"}
+          - {prediction_mode: backtest, market_key: player_blocks, model_name: ridge, model_version: v1, player_id: 1, game_id: 1, predicted_value: 1, predicted_at_ts: "2026-12-22 01:00:00+00", train_end_date: "2026-12-01"}
+          - {prediction_mode: backtest, market_key: player_turnovers, model_name: ridge, model_version: v1, player_id: 1, game_id: 1, predicted_value: 2, predicted_at_ts: "2026-12-22 01:00:00+00", train_end_date: "2026-12-01"}
+          - {prediction_mode: backtest, market_key: player_points, model_name: ridge, model_version: v1, player_id: 2, game_id: 1, predicted_value: 11, predicted_at_ts: "2026-12-22 01:00:00+00", train_end_date: "2026-12-01"}
+          - {prediction_mode: backtest, market_key: player_points, model_name: boosting, model_version: v1, player_id: 1, game_id: 1, predicted_value: 19, predicted_at_ts: "2026-12-22 01:00:00+00", train_end_date: "2026-12-01"}
+    expect:
+      rows:
+        - {market_key: player_fantasy_draftkings, model_name: ridge, player_id: 1, game_id: 1, predicted_value: 43, predicted_at_ts: "2026-12-22 02:00:00+00", train_end_date: "2026-11-30"}
+        - {market_key: player_fantasy_fanduel, model_name: ridge, player_id: 1, game_id: 1, predicted_value: 42.6, predicted_at_ts: "2026-12-22 02:00:00+00", train_end_date: "2026-11-30"}
+
+  - name: a_fantasy_score_counts_the_bonuses_that_happened
+    description: >
+      Player 1 had 12 points, 2 threes, 10 rebounds, 10 assists, 1 steal,
+      0 blocks, 4 turnovers: a triple-double. DraftKings: 12 + 1 + 12.5 +
+      15 + 2 + 0 - 2 = 40.5, plus 1.5 and 3 in bonuses = 45. FanDuel pays
+      no bonus: 12 + 12 + 15 + 3 - 4 = 38. Player 2 had 20 points and 9
+      rebounds: no bonus, 20 + 11.25 = 31.25 on DraftKings. The baseline
+      is the site values on the last-10 averages (player 1 on DraftKings:
+      10 + 0.5 + 12.5 + 9 + 2 + 2 - 1 = 35; on FanDuel:
+      10 + 12 + 9 + 3 + 3 - 2 = 35); player 2 lacks an average and has
+      none.
+    model: fct_prediction_score
+    given:
+      - input: ref('dim_game')
+        rows:
+          - {game_id: 1, is_final: true}
+      - input: ref('fct_player_game')
+        rows:
+          - {player_id: 1, game_id: 1, played: true, pts: 12, reb: 10, ast: 10, fg3m: 2, stl: 1, blk: 0, tov: 4}
+          - {player_id: 2, game_id: 1, played: true, pts: 20, reb: 9, ast: 0, fg3m: 0, stl: 0, blk: 0, tov: 0}
+      - input: ref('fct_player_features')
+        rows:
+          - {player_id: 1, game_id: 1, pts_avg_last10: 10, fg3m_avg_last10: 1, reb_avg_last10: 10, ast_avg_last10: 6, stl_avg_last10: 1, blk_avg_last10: 1, tov_avg_last10: 2}
+          - {player_id: 2, game_id: 1, pts_avg_last10: 18, reb_avg_last10: 8}
+      - input: ref('fct_player_prop_line')
+        rows: []
+      - input: ref('fantasy_scoring')
+        rows:
+          - {market_key: player_fantasy_draftkings, stat: pts, points: 1}
+          - {market_key: player_fantasy_draftkings, stat: fg3m, points: 0.5}
+          - {market_key: player_fantasy_draftkings, stat: reb, points: 1.25}
+          - {market_key: player_fantasy_draftkings, stat: ast, points: 1.5}
+          - {market_key: player_fantasy_draftkings, stat: stl, points: 2}
+          - {market_key: player_fantasy_draftkings, stat: blk, points: 2}
+          - {market_key: player_fantasy_draftkings, stat: tov, points: -0.5}
+          - {market_key: player_fantasy_draftkings, stat: double_double, points: 1.5}
+          - {market_key: player_fantasy_draftkings, stat: triple_double, points: 3}
+          - {market_key: player_fantasy_fanduel, stat: pts, points: 1}
+          - {market_key: player_fantasy_fanduel, stat: fg3m, points: 0}
+          - {market_key: player_fantasy_fanduel, stat: reb, points: 1.2}
+          - {market_key: player_fantasy_fanduel, stat: ast, points: 1.5}
+          - {market_key: player_fantasy_fanduel, stat: stl, points: 3}
+          - {market_key: player_fantasy_fanduel, stat: blk, points: 3}
+          - {market_key: player_fantasy_fanduel, stat: tov, points: -1}
+      - input: ref('fct_prediction')
+        rows:
+          - {prediction_id: d1, market_key: player_fantasy_draftkings, player_id: 1, game_id: 1, predicted_value: 40}
+          - {prediction_id: f1, market_key: player_fantasy_fanduel, player_id: 1, game_id: 1, predicted_value: 40}
+          - {prediction_id: d2, market_key: player_fantasy_draftkings, player_id: 2, game_id: 1, predicted_value: 30}
+    expect:
+      rows:
+        - {prediction_id: d1, actual_value: 45, baseline_value: 35, abs_error: 5, baseline_abs_error: 10}
+        - {prediction_id: f1, actual_value: 38, baseline_value: 35, abs_error: 2, baseline_abs_error: 3}
+        - {prediction_id: d2, actual_value: 31.25, baseline_value: null, abs_error: 1.25, baseline_abs_error: null}
 
   - name: the_market_number_takes_out_the_margin_and_uses_the_last_snapshot
     description: >

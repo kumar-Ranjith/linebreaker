@@ -20,3 +20,36 @@ seeds:
           - accepted_values:
               arguments:
                 values: ['player', 'team']
+
+  - name: fantasy_scoring
+    description: >
+      Fantasy points per stat on DraftKings (Classic) and FanDuel (full
+      roster). One row per site market and stat. double_double and
+      triple_double are bonuses paid once a game; a site with no row for one
+      pays nothing for it. Checked against each site's rules on 2026-12-22;
+      check again if a site changes its scoring.
+    config:
+      schema: marts
+      column_types:
+        points: double
+    data_tests:
+      - unique_key_combination:
+          arguments:
+            columns: [market_key, stat]
+    columns:
+      - name: market_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_market')
+                field: market_key
+      - name: stat
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['pts', 'reb', 'ast', 'fg3m', 'stl', 'blk', 'tov', 'double_double', 'triple_double']
+      - name: points
+        data_tests:
+          - not_null

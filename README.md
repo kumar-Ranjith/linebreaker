@@ -71,7 +71,8 @@ advice and no profit claims.
 - `models/`, the models: a walk-forward backtest that trains on earlier games
   and predicts later ones. Player models (Ridge regression, gradient
   boosting, a count model and a blend of them all) cover seven stats and
-  four combos. Team models cover the game
+  four combos; DraftKings and FanDuel fantasy points are added up from the
+  stat predictions. Team models cover the game
   total, the home margin and the home team's chance of winning (logistic
   regression, with a calibration table and chart). Each is scored next to a
   naive baseline and, where a line was saved, next to the sportsbooks and the
@@ -89,8 +90,8 @@ The stages, in order.
 | 0 | Repo setup | In place |
 | 1 | Collect odds and NBA stats daily with GitHub Actions | Running, past seasons still backfilling |
 | 2 | Silver layer: PySpark and Apache Iceberg | Running nightly |
-| 3 | Gold layer: dbt star schema in DuckDB | In progress: star schema builds nightly; docs and fantasy scoring left |
-| 4 | Player stat models | In progress: features, backtest, models for seven stats and four combos; fantasy points left |
+| 3 | Gold layer: dbt star schema in DuckDB | In progress: star schema builds nightly; docs left |
+| 4 | Player stat models | In progress: features, backtest, models for seven stats, four combos and fantasy points (DraftKings, FanDuel) |
 | 5 | Team models: total, spread, win probability | In progress: models and scoring built; only the total beats its baseline so far |
 | 6 | Nightly automation: predict and score in the nightly run | In progress: the nightly run has a predict step; a week of clean runs is still to come |
 | 7 | Results and write-up | Not started |
