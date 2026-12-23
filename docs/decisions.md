@@ -926,6 +926,34 @@ DraftKings last-10 baseline 7.65, Ridge 7.46, average-target boosting
 exists for these, so they are scored against the baseline and the result
 only.
 
+### 2026-12-23: The Iceberg feature this project leans on: snapshots
+Every Silver load is a MERGE, and Iceberg keeps each load as a snapshot:
+the table as it stood after that write. Older snapshots stay readable
+("time travel") until they are expired, which this project never does.
+
+Checked on the `game` table from DuckDB, with `iceberg_snapshots(...)` and
+`iceberg_scan(..., snapshot_from_id = ...)`: 14 snapshots between
+2026-12-20 and 2026-12-23. The first holds 260 games, the eighth 733, the
+latest 1,080. All three read back with the same 15 columns.
+
+Why it matters here. The pipeline rewrites history on purpose: a game goes
+from upcoming to final, and the backfill adds past seasons under rows that
+are already there. When a number in the warehouse moves from one night to
+the next, the snapshot from the night before says what the table held
+then, so "the data changed" and "the code changed" can be told apart. It
+is also the way back if a load ever writes something wrong.
+
+Schema evolution is not claimed: the `game` table has had the same 15
+columns since its first snapshot, so there is nothing to show for it yet.
+
+### 2026-12-23: dbt docs and the lineage picture
+Every source, seed and model now has a description, and `dbt docs
+generate` builds the browsable docs. The docs site's own lineage view
+draws 43 tables and 150 tests into one small tangle that does not read as
+a picture, so `scripts/lineage_chart.py` draws `docs/lineage.png` from the
+same `manifest.json` dbt writes: tests left out, a table one column to the
+right of the furthest table it reads. Rerun it after adding a model.
+
 ---
 
 ## Open (not yet decided)

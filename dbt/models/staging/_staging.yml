@@ -3,18 +3,21 @@ version: 2
 # One row per key in every staging model, and no key column is empty.
 models:
   - name: stg_team
+    description: "Silver team rows with the column names the warehouse uses."
     columns:
       - name: team_id
         data_tests:
           - not_null
           - unique
   - name: stg_game
+    description: "Silver game rows, final and upcoming, with the column names the warehouse uses."
     columns:
       - name: game_id
         data_tests:
           - not_null
           - unique
   - name: stg_player_game
+    description: "Silver box score lines, one per player per game."
     data_tests:
       - unique_key_combination:
           arguments:
@@ -27,6 +30,7 @@ models:
         data_tests:
           - not_null
   - name: stg_team_game
+    description: "Silver team totals, one per team per game."
     data_tests:
       - unique_key_combination:
           arguments:
@@ -39,6 +43,7 @@ models:
         data_tests:
           - not_null
   - name: stg_injury_snapshot
+    description: "Silver injury report snapshots."
     data_tests:
       - unique_key_combination:
           arguments:
@@ -51,6 +56,7 @@ models:
         data_tests:
           - not_null
   - name: stg_odds_game_line
+    description: "Silver game lines, one row per event, book, market, side and pull."
     data_tests:
       - unique_key_combination:
           arguments:
@@ -72,6 +78,7 @@ models:
         data_tests:
           - not_null
   - name: stg_odds_prop_line
+    description: "Silver player prop lines, one row per event, book, player, side, line and pull."
     data_tests:
       - unique_key_combination:
           arguments:
@@ -96,12 +103,14 @@ models:
         data_tests:
           - not_null
   - name: stg_odds_event_map
+    description: "The game each line source event was matched to."
     columns:
       - name: event_id
         data_tests:
           - not_null
           - unique
   - name: stg_odds_player_map
+    description: "The player each sportsbook name was matched to."
     data_tests:
       - unique_key_combination:
           arguments:
@@ -113,3 +122,6 @@ models:
       - name: player_name
         data_tests:
           - not_null
+
+  - name: stg_prediction
+    description: Every row of every saved prediction file, live and backtest. Nothing is removed here.
