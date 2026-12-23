@@ -11,6 +11,7 @@ from datetime import date, timedelta
 
 import numpy as np
 import pandas as pd
+from scipy.stats import poisson
 from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import RidgeCV
@@ -78,10 +79,38 @@ def boosting_mean():
     )
 
 
+class PoissonMedian:
+    """For stats that are usually 0, 1 or 2 (steals, blocks, threes).
+
+    The trees learn a player's average for the stat, treating it as a count.
+    The forecast is then the middle value of a count with that average,
+    which is what a small absolute error asks for. An average of 0.6 blocks
+    gives a forecast of 0; an average of 1.8 gives 1 or 2.
+    """
+
+    def __init__(self):
+        self.model = HistGradientBoostingRegressor(
+            loss="poisson",
+            learning_rate=0.05,
+            max_iter=200,
+            max_depth=4,
+            min_samples_leaf=40,
+            random_state=0,
+        )
+
+    def fit(self, features, target):
+        self.model.fit(features, target)
+        return self
+
+    def predict(self, features):
+        return poisson.median(np.clip(self.model.predict(features), 1e-6, None))
+
+
 MODELS: dict[str, Callable] = {
     "ridge": ridge,
     "boosting": boosting,
     "boosting_mean": boosting_mean,
+    "poisson_median": PoissonMedian,
 }
 LINE = "sportsbook_line"
 

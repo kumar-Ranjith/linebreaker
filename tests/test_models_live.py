@@ -67,7 +67,7 @@ def test_every_model_and_reference_predicts_each_player_in_a_game_tonight():
 
     assert set(made["game_id"]) == {9001}
     assert set(made["model"]) == {"baseline_last10", "baseline_median10", *backtest.MODELS}
-    assert len(made) == 5 * 3
+    assert len(made) == (len(backtest.MODELS) + 2) * 3
     assert (made["predicted_value"] >= 0).all()
 
 
@@ -141,3 +141,37 @@ def test_saved_rows_are_live_and_stamped_with_the_time_made(tmp_path):
     assert set(records["prediction_mode"]) == {"live"}
     assert (records["predicted_at_ts"] < pd.Timestamp(TONIGHT)).all()
     assert records["prediction_id"].is_unique
+
+
+def saved_history(frame):
+    """A saved backtest in the warehouse's shape, where Ridge was right."""
+    rows = frame[frame["is_final"]].tail(800)
+    out = []
+    for model, miss in (("baseline_last10", 6.0), ("ridge", 0.0), ("boosting_mean", 3.0)):
+        block = rows[["player_id", "game_id"]].copy()
+        block["model"] = model
+        block["predicted_value"] = rows["target"] + miss
+        block["actual_value"] = rows["target"]
+        out.append(block)
+    return pd.concat(out, ignore_index=True)
+
+
+def test_blends_are_added_when_a_backtest_has_been_saved():
+    frame = frame_with(lambda history: upcoming(history, 9001, TONIGHT))
+    made = predict_live.live_predictions(frame, MARKET, NOW, saved_history(frame))
+    by_model = made[made["player_id"] == 0].set_index("model")["predicted_value"]
+
+    assert {"blend", "blend_mean"} <= set(made["model"])
+    # Ridge was the forecast that had been right, so the blend follows it.
+    assert by_model["blend_mean"] == pytest.approx(by_model["ridge"], abs=0.5)
+
+
+def test_no_saved_backtest_means_no_blend_and_everything_else_as_before():
+    frame = frame_with(lambda history: upcoming(history, 9001, TONIGHT))
+    empty = pd.DataFrame(
+        columns=["player_id", "game_id", "model", "predicted_value", "actual_value"]
+    )
+    made = predict_live.live_predictions(frame, MARKET, NOW, empty)
+
+    assert not {"blend", "blend_mean"} & set(made["model"])
+    assert len(made) == (len(backtest.MODELS) + 2) * 3

@@ -20,7 +20,7 @@ from datetime import UTC, datetime
 import duckdb
 from dotenv import load_dotenv
 
-from models import backtest, dataset, store
+from models import backtest, blend, dataset, store
 
 log = logging.getLogger("backtest")
 
@@ -48,6 +48,10 @@ def run(
         min_train_rows=min_train_rows,
         block_days=block_days,
     )
+    # Two blends of the forecasts above, weighted by how each did on earlier
+    # games: one aimed at the typical game, one at the average (for combos).
+    predictions = blend.add_blend(predictions)
+    predictions = blend.add_blend(predictions, blend.BLEND_MEAN, blend.MEAN_MEMBERS, "squared")
     overall = backtest.score(predictions)
     by_season = backtest.score(predictions, by=["season"])
     against_line = backtest.score_against_line(predictions)

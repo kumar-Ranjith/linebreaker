@@ -23,7 +23,7 @@ from sklearn.linear_model import LogisticRegressionCV
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from models import backtest
+from models import backtest, blend
 
 # market -> (target column, baseline column, line column)
 MARKETS = {
@@ -77,6 +77,21 @@ REGRESSION_MODELS: dict[str, Callable] = {
     "boosting_mean": backtest.boosting_mean,
 }
 CLASSIFICATION_MODELS: dict[str, Callable] = {"logistic": logistic}
+
+
+def blend_spec(market_key: str) -> tuple:
+    """(name, members, loss, low, high) of the blend for a team market. A
+    chance of winning is blended on squared error, which is the Brier score."""
+    if market_key == "h2h":
+        members = [backtest.BASELINE, "logistic"]
+        return (blend.BLEND, members, "squared", MIN_PROBABILITY, 1 - MIN_PROBABILITY)
+    members = [backtest.BASELINE, "ridge", "boosting_mean"]
+    return (blend.BLEND, members, "absolute", 0.0 if market_key == "totals" else None, None)
+
+
+def add_blend(predictions: pd.DataFrame, market_key: str) -> pd.DataFrame:
+    name, members, loss, low, high = blend_spec(market_key)
+    return blend.add_blend(predictions, name, members, loss, low, high)
 
 
 def models_for(market_key: str) -> dict[str, Callable]:
@@ -190,9 +205,12 @@ def walk_forward(
     return pd.concat(out, ignore_index=True) if out else pd.DataFrame(columns=columns)
 
 
-def live_predictions(frame: pd.DataFrame, market_key: str, now) -> pd.DataFrame:
+def live_predictions(
+    frame: pd.DataFrame, market_key: str, now, history: pd.DataFrame | None = None
+) -> pd.DataFrame:
     """Predictions for games that start after ``now``, trained on every
-    finished game."""
+    finished game. ``history`` holds saved backtest predictions; when given,
+    the blend weighted by them is added."""
     columns = ["game_id", "model", "predicted_value", "train_end_date"]
     _, baseline, _ = MARKETS[market_key]
     train = scoreable(frame, market_key)
@@ -203,7 +221,13 @@ def live_predictions(frame: pd.DataFrame, market_key: str, now) -> pd.DataFrame:
     if train.empty or upcoming.empty:
         return pd.DataFrame(columns=columns)
     out = []
-    for name, values in fit_and_predict(train, upcoming, market_key).items():
+    made = fit_and_predict(train, upcoming, market_key)
+    if history is not None and len(history):
+        name, members, loss, low, high = blend_spec(market_key)
+        values = blend.apply_weights(made, blend.final_weights(history, members, loss))
+        if values is not None:
+            made[name] = np.clip(values, low, high) if (low, high) != (None, None) else values
+    for name, values in made.items():
         block = upcoming[["game_id"]].copy()
         block["model"] = name
         block["predicted_value"] = values

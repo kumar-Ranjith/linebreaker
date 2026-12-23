@@ -16,17 +16,61 @@ import os
 from datetime import UTC, datetime
 
 import duckdb
+import numpy as np
 import pandas as pd
 from dotenv import load_dotenv
 
-from models import backtest, dataset, store, team
+from models import backtest, blend, dataset, store, team
 
 log = logging.getLogger("predict_live")
 
 COLUMNS = ["player_id", "game_id", "model", "predicted_value", "train_end_date"]
 
 
-def live_predictions(frame: pd.DataFrame, market_key: str, now: datetime) -> pd.DataFrame:
+def saved_backtest(
+    con: duckdb.DuckDBPyConnection, schema: str, market_key: str, table: str
+) -> pd.DataFrame:
+    """Backtest predictions and results as the warehouse scored them. The
+    blend weights for tonight are learned from these."""
+    player = "player_id, " if table == "fct_prediction_score" else ""
+    try:
+        return con.execute(
+            f"""
+            select {player}game_id, model_name as model, predicted_value, actual_value
+            from {schema}marts.{table}
+            where prediction_mode = 'backtest' and market_key = ?
+            """,
+            [market_key],
+        ).df()
+    except duckdb.Error:
+        return pd.DataFrame(columns=["game_id", "model", "predicted_value", "actual_value"])
+
+
+def add_live_blends(made: dict, history: pd.DataFrame, specs: list[tuple], market_key: str) -> dict:
+    """Add each blend to tonight's forecasts, weighted by the saved backtest.
+    ``specs`` holds (name, members, loss, low, high). A blend whose members
+    have no saved backtest yet is left out."""
+    for name, members, loss, low, high in specs:
+        weights = blend.final_weights(history, members, loss) if len(history) else {}
+        values = blend.apply_weights(made, weights)
+        if values is None:
+            log.info("%s: no saved backtest for %s yet, left out", market_key, name)
+            continue
+        made[name] = np.clip(values, low, high) if (low, high) != (None, None) else values
+        shown = {member: round(weight, 2) for member, weight in weights.items()}
+        log.info("%s: %s weights %s", market_key, name, shown)
+    return made
+
+
+PLAYER_BLENDS = [
+    (blend.BLEND, blend.MEMBERS, "absolute", 0.0, None),
+    (blend.BLEND_MEAN, blend.MEAN_MEMBERS, "squared", 0.0, None),
+]
+
+
+def live_predictions(
+    frame: pd.DataFrame, market_key: str, now: datetime, history: pd.DataFrame | None = None
+) -> pd.DataFrame:
     """Predictions for games that start after ``now``.
 
     Trained on the same rows a backtest scores: finished games the player
@@ -47,6 +91,8 @@ def live_predictions(frame: pd.DataFrame, market_key: str, now: datetime) -> pd.
         baseline,
         references={backtest.MEDIAN_BASELINE: dataset.median_baseline_column(market_key)},
     )
+    if history is not None:
+        predictions = add_live_blends(predictions, history, PLAYER_BLENDS, market_key)
     out = []
     for name, values in predictions.items():
         block = upcoming[["player_id", "game_id"]].copy()
@@ -70,7 +116,8 @@ def run(
     saved = {}
     for market_key in markets or list(dataset.MARKETS):
         frame = dataset.load_frame(con, market_key, schema)
-        predictions = live_predictions(frame, market_key, now)
+        history = saved_backtest(con, schema, market_key, "fct_prediction_score")
+        predictions = live_predictions(frame, market_key, now, history)
         saved[market_key] = len(predictions)
         if out_root and len(predictions):
             records = store.to_records(predictions, "live", market_key, now)
@@ -89,7 +136,8 @@ def run_team(
     saved = {}
     frame = team.load_frame(con, schema)
     for market_key in team.MARKETS:
-        predictions = team.live_predictions(frame, market_key, now)
+        history = saved_backtest(con, schema, market_key, "fct_game_prediction_score")
+        predictions = team.live_predictions(frame, market_key, now, history)
         saved[market_key] = len(predictions)
         if out_root and len(predictions):
             records = store.to_records(predictions, "live", market_key, now)

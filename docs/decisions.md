@@ -827,6 +827,73 @@ is done the backtests are rerun and the test goes back to failing the
 build. Until then, backtest scores in the warehouse mix two states of
 history and should not be quoted.
 
+### 2026-12-23: A blend of the forecasts, and a count model
+Two additions aimed at a smaller error on past games.
+
+**A count model** (`poisson_median`). Steals, blocks, threes and turnovers
+are small whole numbers. The trees learn a player's average for the stat as
+a count, and the forecast is the middle value of a count with that average:
+an average of 0.6 blocks gives 0, an average of 1.8 gives 1 or 2.
+
+**A blend** (`blend`). Each forecast is right in a different place. The
+blend is a weighted sum of all of them, with the weights learned from how
+each did on earlier games. For one backtest block only predictions for
+games before that block are used, so the blend never sees a result it is
+asked to predict. Weights cannot be negative. A second blend, `blend_mean`,
+uses only the forecasts of an average and is the one combos add up. For the
+live run the weights come from the saved backtest in the warehouse.
+
+Mean absolute error, 20,318 player games (still provisional: last season is
+loaded to mid January and the two before it not at all):
+
+| Stat | Last-10 average | Last-10 median | Best before | Count model | Blend |
+|---|---|---|---|---|---|
+| Points | 4.59 | 4.65 | 4.48 | 4.50 | 4.46 |
+| Rebounds | 1.90 | 1.92 | 1.87 | 1.86 | 1.86 |
+| Assists | 1.34 | 1.34 | 1.31 | 1.29 | 1.30 |
+| Threes | 0.90 | 0.88 | 0.85 | 0.84 | 0.84 |
+| Steals | 0.73 | 0.69 | 0.69 | 0.66 | 0.67 |
+| Blocks | 0.51 | 0.44 | 0.44 | 0.42 | 0.42 |
+| Turnovers | 0.91 | 0.89 | 0.87 | 0.84 | 0.85 |
+
+"Best before" is the best of the two baselines, Ridge and the two boosting
+models. The count model is the best single forecast on six of seven stats,
+and it now beats the plain median on steals and blocks, which no model did
+before. The blend is best on points and within 0.02 of the best elsewhere.
+On the four combos `blend_mean` is best (points + rebounds + assists: 5.85
+against 6.02 for the average and 5.86 for Ridge).
+
+Team markets, 779 games: the blend of the total is the first team forecast
+clearly better than its baseline (15.46 against 15.81; the 95% range of the
+difference is -0.66 to -0.04). Margin and the chance of winning are still
+level with their baselines.
+
+### 2026-12-23: Tried and dropped: predicting minutes first
+The idea: most of a player's miss is a miss on how long he plays, so
+predict minutes, then what he does per minute, and multiply. Two forms were
+tried. Minutes times rate scored 4.57 on points against 4.50 for boosting.
+Predicted minutes as an extra feature for boosting changed nothing (4.505
+against 4.501).
+
+The reason shows in the minutes forecast itself: it misses by 4.7 minutes a
+game against 5.0 for the plain last-10 average. What decides minutes on the
+night (who starts, a late scratch, a blowout) is not in data that is saved
+in the morning. The code was not kept.
+
+### 2026-12-23: How these choices were checked, and what is not yet tested
+The blend, the count model and the dropped minutes model were all judged
+on the same past games. Every such choice makes the backtest look a little
+better than the future will. Two guards:
+
+- Weights and settings are only ever learned from games before the ones
+  being predicted.
+- The live predictions, saved before each game from 2026-12-22 on, are the
+  test nobody has tuned on. Backtest and live results are reported apart.
+
+Left for after the backfill, so they are judged on four seasons and not on
+one: steadier form features, settings for boosting, and a home edge and
+season rating for the team models.
+
 ---
 
 ## Open (not yet decided)

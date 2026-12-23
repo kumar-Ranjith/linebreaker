@@ -30,6 +30,7 @@ def run(con, out_root, now, schema="", min_train_rows=200, block_days=14):
         predictions = team.walk_forward(
             rows, market_key, min_train_rows=min_train_rows, block_days=block_days
         )
+        predictions = team.add_blend(predictions, market_key)
         results[market_key] = predictions
         log.info(
             "%s: %d games can be scored, %d predicted",

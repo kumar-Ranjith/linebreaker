@@ -47,7 +47,7 @@ vars:
   # Forecasts that can be added up. A forecast of a player's average adds up
   # to a forecast of the average of the sum. One aimed at his typical
   # (middle) game does not, so those models are left out of combos.
-  additive_models: [baseline_last10, ridge, boosting_mean]
+  additive_models: [baseline_last10, ridge, boosting_mean, blend_mean]
   # A player is offered for an upcoming game if he played this recently.
   recent_days: 21
   # A team's regulars: players averaging at least this many minutes over
