@@ -954,6 +954,30 @@ a picture, so `scripts/lineage_chart.py` draws `docs/lineage.png` from the
 same `manifest.json` dbt writes: tests left out, a table one column to the
 right of the furthest table it reads. Rerun it after adding a model.
 
+### 2026-12-23: One script writes the results report
+`python -m models.run_results --warehouse <file> --out docs/results` reads
+the two score tables in the warehouse and writes `results.md` and the
+charts: every player market against the last-10 baseline, points against
+the sportsbook line on the games that have one, points error by how much
+the player plays, game total and margin, and the home win chance with its
+calibration chart.
+
+Rules it keeps:
+
+- Only averages, counts and charts are written, so the output can be
+  published. A test checks that no player column reaches the report.
+- Live and backtest are never mixed: each table and chart is for one mode.
+- A model and the thing it is compared with are always scored on the same
+  rows. The line comparison uses only rows with a line, and the win chance
+  is scored twice: on all games, and on the games with a moneyline next to
+  the sportsbooks and the prediction markets.
+- The player chart shows error as a percent of the baseline's, because a
+  miss of 1 is small for points and large for blocks.
+
+No output is committed yet. The numbers stay provisional until the past
+seasons are loaded and both backtests are rerun; the report is then run
+once and its files saved to `docs/results/`.
+
 ---
 
 ## Open (not yet decided)

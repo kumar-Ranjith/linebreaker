@@ -82,7 +82,9 @@ advice and no profit claims.
   total, the home margin and the home team's chance of winning (logistic
   regression, with a calibration table and chart). Each is scored next to a
   naive baseline and, where a line was saved, next to the sportsbooks and the
-  Kalshi and Polymarket prices. Predictions are saved as append-only files.
+  Kalshi and Polymarket prices. Predictions are saved as append-only files. `models/run_results.py`
+  turns the scored predictions into the results report: tables and charts
+  of averages only, with live and backtest kept apart
   The runs so far are provisional, and of the team models only the total
   clearly beats its baseline; see the decisions log
 - `docs/decisions.md`, a running log of design choices and problems
