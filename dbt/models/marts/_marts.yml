@@ -241,8 +241,24 @@ models:
         data_tests:
           - not_null
 
+  - name: int_prediction_saved
+    description: >
+      One row per saved single-stat or team prediction: the last copy saved
+      before tip-off for a live one, the last copy for a backtest one.
+
+  - name: int_prediction_combo
+    description: >
+      Combo predictions (such as points + rebounds + assists), each the sum
+      of one model's predictions for its parts.
+
+  - name: int_prediction_fantasy
+    description: >
+      DraftKings and FanDuel fantasy point predictions, each one model's
+      seven stat predictions times the site's points per stat. Bonuses for
+      double-doubles and triple-doubles are not predicted.
+
   - name: fct_prediction
-    description: One row per prediction, live or backtest, single stat or combo, as it counts for scoring.
+    description: One row per prediction, live or backtest, single stat, combo or fantasy points, as it counts for scoring.
     columns:
       - name: prediction_id
         data_tests:

@@ -9,11 +9,20 @@ sources:
       external_location: "iceberg_scan('{{ env_var('SILVER_ROOT') }}/{name}')"
     tables:
       - name: team
+        description: "The 30 NBA teams."
       - name: game
+        description: "One row per game: date, tip time, teams, and the final score once it is final."
       - name: player_game
+        description: "One row per player per game: the box score line."
       - name: team_game
+        description: "One row per team per game: box score totals added up from the player rows."
       - name: injury_snapshot
+        description: "The injury report as it stood each time it was pulled."
       - name: odds_game_line
+        description: "Moneyline, spread and total prices per game, book and pull."
       - name: odds_prop_line
+        description: "Player prop lines per player, book and pull."
       - name: odds_event_map
+        description: "Which game each line source event is."
       - name: odds_player_map
+        description: "Which player each sportsbook player name is."

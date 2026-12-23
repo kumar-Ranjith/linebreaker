@@ -62,7 +62,13 @@ advice and no profit claims.
   injury status before each game), with tests on keys, joins and market names.
   It is rebuilt every night after the Silver load and saved as one DuckDB file
   in private storage. It also reads the saved predictions and scores them
-  against the actual result, the baseline and the line
+  against the actual result, the baseline and the line. Every source, seed
+  and model has a description, so `python scripts/run_dbt.py docs generate`
+  gives browsable docs. The lineage below is drawn from dbt's own manifest
+  by `scripts/lineage_chart.py`
+
+  ![dbt lineage: Silver tables on the left, scores on the right](docs/lineage.png)
+
 - `dbt/models/features/`, the feature tables: one row per player per game
   and one row per game, played or upcoming. Rolling averages, rest days, team
   and opponent form, and regular players missing on each side, using only
@@ -90,7 +96,7 @@ The stages, in order.
 | 0 | Repo setup | In place |
 | 1 | Collect odds and NBA stats daily with GitHub Actions | Running, past seasons still backfilling |
 | 2 | Silver layer: PySpark and Apache Iceberg | Running nightly |
-| 3 | Gold layer: dbt star schema in DuckDB | In progress: star schema builds nightly; docs left |
+| 3 | Gold layer: dbt star schema in DuckDB | Built: star schema, tests, docs and lineage; builds nightly |
 | 4 | Player stat models | In progress: features, backtest, models for seven stats, four combos and fantasy points (DraftKings, FanDuel) |
 | 5 | Team models: total, spread, win probability | In progress: models and scoring built; only the total beats its baseline so far |
 | 6 | Nightly automation: predict and score in the nightly run | In progress: the nightly run has a predict step; a week of clean runs is still to come |
