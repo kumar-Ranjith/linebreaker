@@ -1,0 +1,17 @@
+market_key,stat,points
+player_fantasy_draftkings,pts,1
+player_fantasy_draftkings,fg3m,0.5
+player_fantasy_draftkings,reb,1.25
+player_fantasy_draftkings,ast,1.5
+player_fantasy_draftkings,stl,2
+player_fantasy_draftkings,blk,2
+player_fantasy_draftkings,tov,-0.5
+player_fantasy_draftkings,double_double,1.5
+player_fantasy_draftkings,triple_double,3
+player_fantasy_fanduel,pts,1
+player_fantasy_fanduel,fg3m,0
+player_fantasy_fanduel,reb,1.2
+player_fantasy_fanduel,ast,1.5
+player_fantasy_fanduel,stl,3
+player_fantasy_fanduel,blk,3
+player_fantasy_fanduel,tov,-1

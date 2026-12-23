@@ -894,6 +894,38 @@ Left for after the backfill, so they are judged on four seasons and not on
 one: steadier form features, settings for boosting, and a home edge and
 season rating for the team models.
 
+### 2026-12-23: Fantasy points come from the stat predictions, not a new model
+DraftKings and FanDuel points are a fixed sum: so many points per point
+scored, rebound, assist and so on. The values sit in a seed table,
+`fantasy_scoring`, one row per site and stat. A fantasy prediction is one
+model's seven stat predictions, each multiplied by the site's value and
+added up (`int_prediction_fantasy`). As with combos, only models that
+forecast an average are used, and only when all seven stats are there.
+
+Values used. DraftKings Classic: point 1, made three 0.5, rebound 1.25,
+assist 1.5, steal 2, block 2, turnover -0.5, double-double 1.5,
+triple-double 3 (a triple-double also earns the double-double bonus).
+FanDuel: point 1 (it lists 3, 2 and 1 for the three kinds of basket, which
+is the same thing), rebound 1.2, assist 1.5, steal 3, block 3, turnover -1,
+no bonuses.
+
+How they were checked: both sites' rules pages refuse automated reads, so
+the values were confirmed from search results that quote the FanDuel rules
+page and from DraftKings guides (RotoWire, RotoGrinders). They agree with
+each other. The owner should look at both rules pages once by hand.
+
+One known gap. The DraftKings bonuses depend on reaching 10 in two or
+three stats in one game. A forecast of averages cannot say how likely that
+is, so the prediction leaves the bonus out, while the actual score it is
+compared with includes it. The cost shows as predictions about 0.1 points
+low on DraftKings and level on FanDuel.
+
+First numbers (provisional, 20,318 player games, average score about 22):
+DraftKings last-10 baseline 7.65, Ridge 7.46, average-target boosting
+7.51, blend 7.43. FanDuel 7.70, 7.50, 7.55, 7.47. No sportsbook line
+exists for these, so they are scored against the baseline and the result
+only.
+
 ---
 
 ## Open (not yet decided)
