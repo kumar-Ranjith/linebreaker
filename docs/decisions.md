@@ -792,6 +792,26 @@ One guard added: scikit-learn is held below version 1.10, which changes how
 the win model's settings are passed. The nightly run installs its libraries
 fresh, so an unpinned upgrade could have broken it unattended.
 
+### 2026-12-23: Problem: one team name stopped the nightly run for a day
+The Odds API writes "Los Angeles Clippers"; balldontlie writes "LA
+Clippers". Every other team is spelled the same by both. The first Clippers
+home game with saved lines was on 2026-12-21, and the name mapping job,
+which stops the run when a team name has no id, failed both runs on
+2026-12-22. Nothing after it ran: no checks, no warehouse build, no
+predictions that morning.
+
+Fix: a short list of team names that differ, used when events are matched to
+teams, with a test for the Clippers at home and away.
+
+Second fix, in the workflow: a name that cannot be matched no longer stops
+the night. The rest of the run goes on and the run is marked failed at the
+end, the same way a failed backfill is. One unmatched name costs the lines
+of one game, which is not worth a night of predictions.
+
+What this showed: the manual run the night before passed because that
+game's lines had not been loaded yet. A green run proves that night's data,
+not the next night's.
+
 ---
 
 ## Open (not yet decided)

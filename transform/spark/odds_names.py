@@ -35,7 +35,7 @@ from pyspark.sql import DataFrame, SparkSession
 from pyspark.sql import functions as F
 from pyspark.sql import types as T
 
-from transform.names import name_key, player_key
+from transform.names import TEAM_ALIASES, name_key, player_key
 from transform.spark.odds_lines import GAME_LINE_TABLE, PROP_LINE_TABLE, upsert
 from transform.spark.session import build_spark
 
@@ -99,9 +99,20 @@ def map_events(events: DataFrame, teams: DataFrame, games: DataFrame, loaded_at)
     away = teams.select(
         F.col("team_id").alias("away_team_id"), F.col("full_name").alias("away_team")
     )
+    # A few teams are written differently by the two sources. The join uses
+    # the balldontlie spelling; the event keeps the name it came with.
+    aliases = F.create_map(*[F.lit(text) for pair in TEAM_ALIASES.items() for text in pair])
+    home = home.withColumnRenamed("home_team", "home_join")
+    away = away.withColumnRenamed("away_team", "away_join")
     with_teams = (
-        events.join(home, "home_team", "left")
-        .join(away, "away_team", "left")
+        events.withColumn(
+            "home_join", F.coalesce(F.try_element_at(aliases, F.col("home_team")), "home_team")
+        )
+        .withColumn(
+            "away_join", F.coalesce(F.try_element_at(aliases, F.col("away_team")), "away_team")
+        )
+        .join(home, "home_join", "left")
+        .join(away, "away_join", "left")
         .withColumn(
             "game_date", F.to_date(F.from_utc_timestamp("commence_time_utc", GAME_TIMEZONE))
         )

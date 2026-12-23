@@ -20,6 +20,16 @@ ALIASES = {
     "nic claxton": "nicolas claxton",
 }
 
+# Sportsbook team name -> balldontlie team name, where the two differ.
+TEAM_ALIASES = {
+    "Los Angeles Clippers": "LA Clippers",
+}
+
+
+def team_name(name: str | None) -> str | None:
+    """A sportsbook's team name as balldontlie writes it."""
+    return TEAM_ALIASES.get(name, name)
+
 
 def name_key(name: str | None) -> str | None:
     """Lower case, no accents, no punctuation, no Jr/Sr/II/III suffix."""

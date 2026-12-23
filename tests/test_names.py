@@ -70,3 +70,11 @@ def test_aliases_are_written_as_keys():
     for short, full in ALIASES.items():
         assert name_key(short) == short
         assert name_key(full) == full
+
+
+def test_team_names_are_turned_into_the_stats_source_spelling():
+    from transform.names import team_name
+
+    assert team_name("Los Angeles Clippers") == "LA Clippers"
+    assert team_name("Los Angeles Lakers") == "Los Angeles Lakers"
+    assert team_name(None) is None

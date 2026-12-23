@@ -19,7 +19,8 @@ def frame(spark, rows, schema):
 
 
 def teams(spark):
-    return frame(spark, [(2, BOS), (20, NYK), (14, LAL)], "team_id long, full_name string")
+    rows = [(2, BOS), (20, NYK), (14, LAL), (13, "LA Clippers")]
+    return frame(spark, rows, "team_id long, full_name string")
 
 
 def games(spark, rows):
@@ -117,6 +118,22 @@ def test_event_whose_game_is_not_loaded_yet_keeps_its_team_ids(spark):
     row = rows["evt1"]
     assert row["game_id"] is None
     assert (row["home_team_id"], row["away_team_id"]) == (2, 20)
+
+
+def test_a_team_the_two_sources_spell_differently_is_matched_home_and_away(spark):
+    mapped = event_map(
+        spark,
+        [
+            ("evt1", "Los Angeles Clippers", BOS, "2026-12-22 03:40:00"),
+            ("evt2", NYK, "Los Angeles Clippers", "2026-12-23 00:40:00"),
+        ],
+        [(77, 13, 2, date(2026, 12, 21)), (78, 20, 13, date(2026, 12, 22))],
+    )
+
+    assert (mapped["evt1"]["home_team_id"], mapped["evt1"]["game_id"]) == (13, 77)
+    assert (mapped["evt2"]["away_team_id"], mapped["evt2"]["game_id"]) == (13, 78)
+    # The event keeps the sportsbook's own spelling.
+    assert mapped["evt1"]["home_team"] == "Los Angeles Clippers"
 
 
 def test_team_name_with_no_match_gives_no_ids_and_no_game(spark):
