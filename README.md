@@ -1,8 +1,14 @@
 # LineBreaker
 
-**Status: in development.** Data collection and the Silver layer run nightly
-in the cloud. The Gold layer, the models and the results are not built yet;
-see the plan below. There are no results to report so far.
+**Status: in development.** Data collection, the Silver layer, the dbt
+warehouse and the predictions run nightly in the cloud. A first results
+report on four seasons of backtests is in
+[`docs/results/results.md`](docs/results/results.md): the blended model
+beats the last-10 baseline on every player stat, and on player points it
+sits between the baseline and the sportsbook line. Very few games have a
+saved line yet, and live predictions have only just started, so the
+comparison with sportsbooks is still thin. The write-up is not started; see
+the plan below.
 
 ## The question
 
@@ -85,8 +91,8 @@ advice and no profit claims.
   Kalshi and Polymarket prices. Predictions are saved as append-only files. `models/run_results.py`
   turns the scored predictions into the results report: tables and charts
   of averages only, with live and backtest kept apart
-  The runs so far are provisional, and of the team models only the total
-  clearly beats its baseline; see the decisions log
+  The latest report, on four seasons of games, is in
+  [`docs/results/results.md`](docs/results/results.md)
 - `docs/decisions.md`, a running log of design choices and problems
 
 ## Plan
@@ -96,13 +102,13 @@ The stages, in order.
 | Stage | What | State |
 |---|---|---|
 | 0 | Repo setup | In place |
-| 1 | Collect odds and NBA stats daily with GitHub Actions | Running, past seasons still backfilling |
+| 1 | Collect odds and NBA stats daily with GitHub Actions | Running nightly; three past seasons backfilled |
 | 2 | Silver layer: PySpark and Apache Iceberg | Running nightly |
 | 3 | Gold layer: dbt star schema in DuckDB | Built: star schema, tests, docs and lineage; builds nightly |
 | 4 | Player stat models | In progress: features, backtest, models for seven stats, four combos and fantasy points (DraftKings, FanDuel) |
-| 5 | Team models: total, spread, win probability | In progress: models and scoring built; only the total beats its baseline so far |
+| 5 | Team models: total, spread, win probability | In progress: models and scoring built; total, margin and win chance beat their baselines in the backtest; too few games with a line to compare with sportsbooks yet |
 | 6 | Nightly automation: predict and score in the nightly run | In progress: the nightly run has a predict step; a week of clean runs is still to come |
-| 7 | Results and write-up | Not started |
+| 7 | Results and write-up | In progress: results report and charts saved; write-up not started |
 
 ### Line data coverage
 

@@ -974,9 +974,83 @@ Rules it keeps:
 - The player chart shows error as a percent of the baseline's, because a
   miss of 1 is small for points and large for blocks.
 
-No output is committed yet. The numbers stay provisional until the past
-seasons are loaded and both backtests are rerun; the report is then run
-once and its files saved to `docs/results/`.
+No output was committed with the script. The first saved report is the
+four-season one in the entry of 2026-12-24.
+
+### 2026-12-24: Four seasons loaded; these numbers replace the provisional ones
+The backfill of seasons 2023, 2024 and 2025 finished (703 game dates
+pulled in all). Silver now holds 4,420 games and 152,274 player rows. Both
+backtests were rerun on all of it and the report saved to `docs/results/`
+(`results.md` and its charts). Every figure marked provisional in the
+entries above is replaced by that report; the old entries are left as they
+were written.
+
+Backtest, 91,661 player games from 2023-11-09 to 2026-12-22, mean absolute
+error:
+
+| | Last-10 baseline | Ridge | Boosting | Count model | Blend |
+|---|---|---|---|---|---|
+| Points | 4.671 | 4.518 | 4.471 | 4.490 | 4.466 |
+| Rebounds | 1.934 | 1.889 | 1.860 | 1.846 | 1.847 |
+| Assists | 1.364 | 1.331 | 1.304 | 1.287 | 1.288 |
+| Threes | 0.894 | 0.885 | 0.837 | 0.824 | 0.825 |
+| Steals | 0.717 | 0.705 | 0.748 | 0.637 | 0.638 |
+| Blocks | 0.516 | 0.531 | 0.461 | 0.420 | 0.422 |
+| Turnovers | 0.903 | 0.873 | 0.844 | 0.821 | 0.822 |
+
+- The blend beats the last-10 baseline on all seven stats, and the 95%
+  range of the difference is clear of zero on each (points: 0.205 lower,
+  range 0.192 to 0.220). It is 4% better on points and rebounds and 6% to
+  18% better on the low-count stats.
+- The median of the last 10, which beat both first models on steals and
+  blocks, is now behind the count model and the blend on both (steals
+  0.675, blocks 0.442).
+- Plain boosting is still worse than the baseline on steals, and the
+  squared-error models are worse than it on blocks. The blend gives them
+  little weight there.
+- Combos and fantasy points (blend on squared error): points + rebounds +
+  assists 5.912 against 6.177 for the baseline; DraftKings points 7.543
+  against 7.868; FanDuel 7.576 against 7.903. About 4% better on each.
+- Points against the sportsbook line, 283 player games with a line: line
+  4.68, best model 4.84, baseline 5.12. The models sit between the
+  baseline and the line. No model's over or under side wins often enough
+  to matter (44% to 53% on about 280 sides).
+
+Team markets, 4,109 games. The first team run had 450 games and nothing
+beat the baseline. With four seasons that changed:
+
+- Game total: Ridge 15.08, blend 15.11, baseline 15.83. Ridge is 0.75
+  lower, range 0.56 to 0.92.
+- Home margin: blend 11.41, Ridge 11.41, baseline 11.75. The blend is 0.35
+  lower, range 0.25 to 0.45. Boosting is level with the baseline.
+- Home win chance: Brier score 0.215 for the logistic model and the blend
+  against 0.225 for the baseline. The logistic model is no longer
+  overconfident at the top: where it gave 80% or more (325 games) the home
+  team won 84%.
+- Only 22 games have a saved line, too few to compare with the sportsbooks
+  (Brier 0.206 for the books and 0.209 for the model on those 22).
+
+Live predictions: 5 games scored so far. Too few to read.
+
+Two checks changed with the bigger data:
+- `availability_counts_make_sense` allowed at most 15 regular players a
+  team. One team late in season 2025 showed 16 to 18: it lost many players
+  and gave their replacements real minutes, and a regular stays counted for
+  30 days after his last game. The data was right and the limit was a
+  guess, so the limit is now 20. Its job is to catch a join that repeats
+  players.
+- `baseline_prediction_equals_the_feature` is a failure again, for
+  backtests. Live rows moved to their own warning,
+  `live_baseline_prediction_equals_the_feature`: a live prediction is never
+  rewritten, so it keeps the history known when it was made, and the score
+  table works the baseline out again from the history known at tip-off.
+  They differ when the player played again in between or when older
+  seasons were loaded later. 71 rows from the first live night do, because
+  that night's later runs failed and past seasons were not loaded yet.
+
+Cost seen: one backtest run is now about 5.1 million saved player
+predictions, the player backtest takes about six hours on a laptop, and
+the warehouse build takes about 11 minutes and makes a file near 1 GB.
 
 ---
 
