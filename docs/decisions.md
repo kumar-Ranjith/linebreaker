@@ -919,8 +919,9 @@ table. All nine values match the seed, and the double-double and
 triple-double count the same five stats the project counts (points,
 rebounds, assists, blocks, steals), each bonus at most once per player. The
 page does not spell out that a triple-double also earns the double-double
-bonus; the project still assumes it does. The FanDuel rules page has not
-been read by hand yet.
+bonus; the project still assumes it does. The owner also read a FanDuel
+NBA scoring table by hand the same day: all six values match the seed, and
+it lists no double-double or triple-double bonus.
 
 One known gap. The DraftKings bonuses depend on reaching 10 in two or
 three stats in one game. A forecast of averages cannot say how likely that
