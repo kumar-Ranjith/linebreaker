@@ -9,6 +9,7 @@ Live and backtest predictions are never mixed: every table has a
 `prediction_mode` column and every chart is drawn for one mode.
 """
 
+import json
 from pathlib import Path
 
 import duckdb
@@ -16,7 +17,7 @@ import numpy as np
 import pandas as pd
 
 from models import team
-from models.backtest import BASELINE
+from models.backtest import BASELINE, MEDIAN_BASELINE
 
 # Chart colours: a fixed order, so a model keeps its colour on every chart.
 BLUE, ORANGE, GREY = "#257de0", "#f47230", "#8a8a8a"
@@ -435,6 +436,49 @@ def markdown_table(table: pd.DataFrame, decimals: int = 3) -> str:
     return "\n".join(lines) + "\n"
 
 
+def table_records(table: pd.DataFrame, decimals: int = 4) -> list[dict]:
+    """A table as a list of plain rows for JSON: numbers rounded, dates as
+    text, gaps as null."""
+
+    def plain(value):
+        if value is None or value is pd.NaT:
+            return None
+        if isinstance(value, float | np.floating):
+            return None if np.isnan(value) else round(float(value), decimals)
+        if isinstance(value, int | np.integer):
+            return int(value)
+        if hasattr(value, "isoformat"):
+            return value.isoformat()[:10]
+        return str(value)
+
+    return [
+        {column: plain(value) for column, value in zip(table.columns, row, strict=True)}
+        for row in table.itertuples(index=False)
+    ]
+
+
+def summary(tables: dict[str, pd.DataFrame], calibrations: dict[str, pd.DataFrame]) -> dict:
+    """The report's tables as one JSON-ready dictionary, for a page that
+    draws its own charts. The same averages and counts as `results.md`,
+    nothing more. No timestamp is written, so a rerun on the same warehouse
+    gives the same file."""
+    return {
+        "written_by": "python -m models.run_results",
+        "notes": [
+            "Averages and counts only.",
+            "Backtest and live predictions are reported apart.",
+            "A sportsbook line is a snapshot from before tip-off, not the closing line.",
+            f"Two naive baselines: {BASELINE} (average of the last 10 games, the "
+            f"baseline_mae columns) and {MEDIAN_BASELINE} (their median, listed as a model).",
+        ],
+        "baselines": [BASELINE, MEDIAN_BASELINE],
+        **{name: table_records(table) for name, table in tables.items()},
+        "win_probability_calibration": {
+            mode: table_records(table) for mode, table in calibrations.items()
+        },
+    }
+
+
 def write_report(con: duckdb.DuckDBPyConnection, out_dir: Path) -> list[Path]:
     """Build every table and chart and write them under `out_dir`."""
     out_dir = Path(out_dir)
@@ -450,9 +494,11 @@ def write_report(con: duckdb.DuckDBPyConnection, out_dir: Path) -> list[Path]:
     chances = win_probability(teams)
 
     written = []
+    calibrations = {}
     sections = [
         "# Results\n",
-        "Written by `python -m models.run_results`. Averages and counts only.\n",
+        "Written by `python -m models.run_results`. Averages and counts only. "
+        "The same tables are in `results.json`.\n",
         "Backtest and live predictions are reported apart. A backtest row was "
         "predicted by a model trained only on earlier games; a live row was "
         "saved before tip-off.\n",
@@ -477,6 +523,7 @@ def write_report(con: duckdb.DuckDBPyConnection, out_dir: Path) -> list[Path]:
                 written.append(path)
                 sections.append(f"![{name.replace('_', ' ')}, {mode}]({path.name})\n")
         table = calibration(teams, mode)
+        calibrations[mode] = table
         if not table.empty:
             path = out_dir / f"win_probability_calibration_{mode}.png"
             team.plot_calibration(table, str(path), title=f"Home win probability, {mode}")
@@ -498,4 +545,18 @@ def write_report(con: duckdb.DuckDBPyConnection, out_dir: Path) -> list[Path]:
     out_dir.mkdir(parents=True, exist_ok=True)
     report.write_text("\n".join(sections))
     written.append(report)
+
+    tables = {
+        "player_coverage": coverage(players),
+        "team_coverage": coverage(teams),
+        "player_error_against_baseline": against_baseline,
+        "player_error_against_line": against_line,
+        "points_by_minutes": by_minutes,
+        "team_error_against_baseline": team_baseline,
+        "team_error_against_line": team_line,
+        "win_probability": chances,
+    }
+    summary_file = out_dir / "results.json"
+    summary_file.write_text(json.dumps(summary(tables, calibrations), indent=1) + "\n")
+    written.append(summary_file)
     return written

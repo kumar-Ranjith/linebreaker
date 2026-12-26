@@ -1195,11 +1195,25 @@ those tables the `baseline_mae` column is the average, and the median has
 its own rows as `baseline_median10`. Combos, fantasy points and the team
 markets keep one baseline each.
 
+### 2026-12-26: The results are also saved as one JSON file
+Decided by the owner (it was the last open question). `models.run_results`
+now writes `docs/results/results.json` next to `results.md`. It holds the
+same tables as the report, as lists of rows: what was scored, player and
+team error against the baseline and the line, points by minutes group, win
+chance scores and the calibration groups. Numbers are rounded to four
+places and gaps are `null`.
+
+Why. A page that shows these results (the owner's portfolio) can read the
+numbers from the file instead of having them typed in by hand, so a number
+on the page always has a source in this repo.
+
+What it is not. It holds averages and counts only, the same as the report:
+no player rows, no lines, no single predictions. A test checks the file
+has no player ids. No time of writing is saved in it, so running the
+script twice on the same warehouse gives the same file.
+
 ---
 
 ## Open (not yet decided)
 
-1. **Results summary file.** Besides matplotlib charts, the results step
-   could write one small JSON file of aggregate metrics to `docs/results/`,
-   which the portfolio site reads to draw its own charts. To be decided at
-   the results stage.
+Nothing is open at the moment.

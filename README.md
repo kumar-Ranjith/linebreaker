@@ -109,7 +109,8 @@ advice and no profit claims.
   Kalshi and Polymarket numbers (win chance, and total and margin once those
   have been collected; none had been by 2026-12-26). Predictions are saved as append-only files. `models/run_results.py`
   turns the scored predictions into the results report: tables and charts
-  of averages only, with live and backtest kept apart
+  of averages only, with live and backtest kept apart. The same tables are
+  saved as [`docs/results/results.json`](docs/results/results.json)
   The latest report, on four seasons of games, is in
   [`docs/results/results.md`](docs/results/results.md)
 - `docs/decisions.md`, a running log of design choices and problems
