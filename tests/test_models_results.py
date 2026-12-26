@@ -1,5 +1,6 @@
 """Tests for the results report. Every number is made up."""
 
+import json
 from datetime import date
 
 import pytest
@@ -213,3 +214,37 @@ def test_the_report_is_written_from_a_warehouse_and_holds_no_player_rows(tmp_pat
     text = (tmp_path / "results" / "results.md").read_text()
     assert "## Backtest" in text and "## Live" in text
     assert "player_id" not in text
+
+    # The JSON file holds the same tables and, like the report, no player rows.
+    assert "results.json" in names
+    raw = (tmp_path / "results" / "results.json").read_text()
+    assert "player_id" not in raw and "NaN" not in raw
+    saved = json.loads(raw)
+    assert saved["baselines"] == ["baseline_last10", "baseline_median10"]
+    backtest = [
+        row
+        for row in saved["player_error_against_baseline"]
+        if row["prediction_mode"] == "backtest"
+    ]
+    assert backtest == [
+        {
+            "prediction_mode": "backtest",
+            "market_key": "player_points",
+            "model": "ridge",
+            "predictions": 2,
+            "mae": 2.0,
+            "baseline_mae": 4.0,
+            "difference_pct": -50.0,
+        }
+    ]
+    assert saved["player_coverage"][0]["first_date"] == "2026-12-01"
+    assert set(saved["win_probability_calibration"]) == {"backtest", "live"}
+
+
+def test_json_rows_turn_gaps_into_null_and_round_numbers():
+    table = pd.DataFrame(
+        {"model": ["ridge"], "games": [3], "mae": [1.23456789], "line_mae": [float("nan")]}
+    )
+    assert results.table_records(table) == [
+        {"model": "ridge", "games": 3, "mae": 1.2346, "line_mae": None}
+    ]
