@@ -1,6 +1,6 @@
 # Results
 
-Written by `python -m models.run_results`. Averages and counts only.
+Written by `python -m models.run_results`. Averages and counts only. The same tables are in `results.json`.
 
 Backtest and live predictions are reported apart. A backtest row was predicted by a model trained only on earlier games; a live row was saved before tip-off.
 
@@ -189,7 +189,7 @@ Teams:
 | spreads | boosting_mean | 40 | 13.791 | 13.412 | 13.166 | 40 | 0.550 | 0 |  |
 | spreads | ridge | 40 | 13.582 | 13.412 | 13.166 | 40 | 0.525 | 0 |  |
 | totals | baseline_last10 | 40 | 15.567 | 15.550 | 15.567 | 39 | 0.487 | 0 |  |
-| totals | blend | 40 | 15.452 | 15.550 | 15.567 | 40 | 0.575 | 0 |  |
+| totals | blend | 40 | 15.452 | 15.550 | 15.568 | 40 | 0.575 | 0 |  |
 | totals | boosting_mean | 40 | 15.142 | 15.550 | 15.568 | 40 | 0.575 | 0 |  |
 | totals | ridge | 40 | 15.811 | 15.550 | 15.568 | 40 | 0.475 | 0 |  |
 
@@ -387,5 +387,5 @@ Teams:
 | games with a moneyline | baseline_last10 | 24 | 0.233 | 0.658 |
 | games with a moneyline | blend | 19 | 0.248 | 0.688 |
 | games with a moneyline | logistic | 24 | 0.255 | 0.702 |
-| games with a moneyline | sportsbooks | 19 | 0.226 | 0.639 |
-| games with a moneyline | prediction_markets | 19 | 0.227 | 0.641 |
+| games with a moneyline | sportsbooks | 24 | 0.212 | 0.610 |
+| games with a moneyline | prediction_markets | 24 | 0.213 | 0.611 |
