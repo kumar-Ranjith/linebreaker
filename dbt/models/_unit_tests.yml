@@ -35,6 +35,38 @@ unit_tests:
         - {game_id: 102, games_played_season: 2, pts_avg_last5: 30, pts_avg_season: 20, pts_median_last10: 30, next_game_ts: "2026-10-27 23:00:00+00"}
         - {game_id: 104, games_played_season: 3, pts_avg_last5: 27.5, pts_avg_season: 20, pts_median_last10: 25, next_game_ts: null}
 
+  - name: team_season_form_starts_again_and_the_long_window_does_not
+    description: >
+      Five games in one season and one in the next. The season figures
+      start again with the new season. The last-30 figures run across the
+      summer, and stay empty until a team has five games.
+    model: int_team_form
+    given:
+      - input: ref('dim_game')
+        rows:
+          - {game_id: 1, season: 2025, is_final: true, tip_time_utc: "2026-04-01 23:00:00+00"}
+          - {game_id: 2, season: 2025, is_final: true, tip_time_utc: "2026-04-03 23:00:00+00"}
+          - {game_id: 3, season: 2025, is_final: true, tip_time_utc: "2026-04-05 23:00:00+00"}
+          - {game_id: 4, season: 2025, is_final: true, tip_time_utc: "2026-04-07 23:00:00+00"}
+          - {game_id: 5, season: 2025, is_final: true, tip_time_utc: "2026-04-09 23:00:00+00"}
+          - {game_id: 6, season: 2026, is_final: true, tip_time_utc: "2026-10-21 23:00:00+00"}
+      - input: ref('fct_team_game')
+        rows:
+          - {team_id: 1, game_id: 1, game_date: "2026-04-01", pts: 110, opponent_pts: 100}
+          - {team_id: 1, game_id: 2, game_date: "2026-04-03", pts: 100, opponent_pts: 100}
+          - {team_id: 1, game_id: 3, game_date: "2026-04-05", pts: 90, opponent_pts: 100}
+          - {team_id: 1, game_id: 4, game_date: "2026-04-07", pts: 120, opponent_pts: 100}
+          - {team_id: 1, game_id: 5, game_date: "2026-04-09", pts: 105, opponent_pts: 100}
+          - {team_id: 1, game_id: 6, game_date: "2026-10-21", pts: 111, opponent_pts: 100}
+    expect:
+      rows:
+        - {game_id: 1, games_played_season: 1, margin_avg_season: 10, margin_avg_last30: null, pts_avg_last30: null}
+        - {game_id: 2, games_played_season: 2, margin_avg_season: 5, margin_avg_last30: null, pts_avg_last30: null}
+        - {game_id: 3, games_played_season: 3, margin_avg_season: 0, margin_avg_last30: null, pts_avg_last30: null}
+        - {game_id: 4, games_played_season: 4, margin_avg_season: 5, margin_avg_last30: null, pts_avg_last30: null}
+        - {game_id: 5, games_played_season: 5, margin_avg_season: 5, margin_avg_last30: 5, pts_avg_last30: 105}
+        - {game_id: 6, games_played_season: 1, margin_avg_season: 11, margin_avg_last30: 6, pts_avg_last30: 106}
+
   - name: features_use_the_game_before_never_the_game_itself
     description: >
       A first game has no history, a played game reads the form left by the
@@ -434,7 +466,8 @@ unit_tests:
       Neither uses a row from game 3 itself, which is in the form table
       because it has been played. Game 4 is upcoming for a team with no
       earlier game: the row is there, with empty form. A postponed game
-      gets no row.
+      gets no row. Team 2's last game was in the season before, so its
+      season figures are left empty while its last-30 figure is kept.
     model: fct_game_features
     given:
       - input: ref('dim_game')
@@ -444,17 +477,17 @@ unit_tests:
           - {game_id: 5, game_date: "2026-11-05", season: 2026, is_final: false, is_postponed: true, home_team_id: 1, away_team_id: 2, tip_time_utc: null}
       - input: ref('int_team_form')
         rows:
-          - {team_id: 1, game_id: 1, game_date: "2026-11-01", game_ts: "2026-11-02 00:00:00+00", pts_avg_last10: 110, opponent_pts_avg_last10: 100, win_rate_last10: 1.0, games_in_last_10: 1}
-          - {team_id: 2, game_id: 2, game_date: "2026-11-02", game_ts: "2026-11-03 00:00:00+00", pts_avg_last10: 100, opponent_pts_avg_last10: 104, win_rate_last10: 0.0, games_in_last_10: 1}
-          - {team_id: 1, game_id: 3, game_date: "2026-11-03", game_ts: "2026-11-04 00:00:00+00", pts_avg_last10: 150, opponent_pts_avg_last10: 50, win_rate_last10: 1.0, games_in_last_10: 2}
+          - {team_id: 1, game_id: 1, game_date: "2026-11-01", season: 2026, game_ts: "2026-11-02 00:00:00+00", pts_avg_last10: 110, opponent_pts_avg_last10: 100, win_rate_last10: 1.0, games_in_last_10: 1, games_played_season: 1, margin_avg_season: 10, margin_avg_last30: 4}
+          - {team_id: 2, game_id: 2, game_date: "2026-11-02", season: 2025, game_ts: "2026-11-03 00:00:00+00", pts_avg_last10: 100, opponent_pts_avg_last10: 104, win_rate_last10: 0.0, games_in_last_10: 1, games_played_season: 82, margin_avg_season: -4, margin_avg_last30: -3}
+          - {team_id: 1, game_id: 3, game_date: "2026-11-03", season: 2026, game_ts: "2026-11-04 00:00:00+00", pts_avg_last10: 150, opponent_pts_avg_last10: 50, win_rate_last10: 1.0, games_in_last_10: 2, games_played_season: 2, margin_avg_season: 55, margin_avg_last30: 52}
           - {team_id: 2, game_id: 3, game_date: "2026-11-03", game_ts: "2026-11-04 00:00:00+00", pts_avg_last10: 50, opponent_pts_avg_last10: 150, win_rate_last10: 0.0, games_in_last_10: 2}
       - input: ref('int_team_availability')
         rows:
           - {game_id: 3, team_id: 2, regulars_out: 2, minutes_out: 60, pts_out: 30}
     expect:
       rows:
-        - {game_id: 3, home_days_rest: 2, away_days_rest: 1, home_is_back_to_back: false, away_is_back_to_back: true, home_regulars_out: 0, away_regulars_out: 2, baseline_total: 210, baseline_home_margin: 7, baseline_home_win_prob: 0.95, home_games_in_last_10: 1}
-        - {game_id: 4, home_days_rest: null, away_days_rest: 2, home_is_back_to_back: false, away_is_back_to_back: false, home_regulars_out: 0, away_regulars_out: 0, baseline_total: null, baseline_home_margin: null, baseline_home_win_prob: null, home_games_in_last_10: 0}
+        - {game_id: 3, home_days_rest: 2, away_days_rest: 1, home_is_back_to_back: false, away_is_back_to_back: true, home_regulars_out: 0, away_regulars_out: 2, baseline_total: 210, baseline_home_margin: 7, baseline_home_win_prob: 0.95, home_games_in_last_10: 1, home_games_played_season: 1, home_margin_avg_season: 10, home_margin_avg_last30: 4, away_games_played_season: 0, away_margin_avg_season: null, away_margin_avg_last30: -3}
+        - {game_id: 4, home_days_rest: null, away_days_rest: 2, home_is_back_to_back: false, away_is_back_to_back: false, home_regulars_out: 0, away_regulars_out: 0, baseline_total: null, baseline_home_margin: null, baseline_home_win_prob: null, home_games_in_last_10: 0, home_games_played_season: 0, home_margin_avg_season: null, home_margin_avg_last30: null, away_games_played_season: 2, away_margin_avg_season: 55, away_margin_avg_last30: 52}
 
   - name: a_team_prediction_is_scored_against_the_result_the_books_and_the_exchanges
     description: >
