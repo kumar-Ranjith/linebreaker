@@ -62,8 +62,8 @@ def test_pulls_game_lines_and_props_for_games_in_window(tmp_path):
 
     assert summary.status == "ok"
     assert summary.events_pulled == ["early", "late"]
-    # 3 for game lines, 1 for the exchanges moneyline, 1 per game for props
-    assert summary.credits_spent == 6
+    # 3 for game lines, 3 for the exchanges, 1 per game for props
+    assert summary.credits_spent == 8
     names = sorted(path.name for path in summary.files_written)
     assert names == [
         "events_160000Z.json",
@@ -75,15 +75,15 @@ def test_pulls_game_lines_and_props_for_games_in_window(tmp_path):
     assert all(path.parent.name == "date=2026-12-20" for path in summary.files_written)
 
 
-def test_exchanges_call_asks_for_the_moneyline_only(tmp_path):
-    # Each extra market or region costs a credit, so this call stays small.
+def test_exchanges_call_asks_for_the_three_game_markets_once(tmp_path):
+    # One call for all games: Kalshi and Polymarket moneyline, spread, total.
     session = FakeSession(balance=500)
 
     run(make_client(session), tmp_path, window_hours=24, now=NOW)
 
     exchange_calls = [p for p in session.params if p.get("regions") == "us_ex"]
     assert len(exchange_calls) == 1
-    assert exchange_calls[0]["markets"] == "h2h"
+    assert exchange_calls[0]["markets"] == "h2h,spreads,totals"
     assert exchange_calls[0]["eventIds"] == "early,late"
 
 
@@ -156,9 +156,9 @@ def test_stops_cleanly_when_credits_start_below_floor(tmp_path):
 
 
 def test_stops_part_way_when_balance_drops_below_floor(tmp_path):
-    # 64 credits: game lines cost 3 and the exchanges call 1, leaving 60. One
+    # 66 credits: game lines cost 3 and the exchanges call 3, leaving 60. One
     # props call leaves 59, so the second props call must not happen.
-    session = FakeSession(balance=64)
+    session = FakeSession(balance=66)
 
     summary = run(make_client(session, floor=60), tmp_path, window_hours=24, now=NOW)
 

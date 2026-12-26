@@ -33,9 +33,11 @@ advice and no profit claims.
 - A test that confirms git ignores data, secrets and model artifacts
 - `ingest/odds_pull.py`, the pull of game lines and player points props from
   The Odds API, once per game shortly before tip, with a credit floor so it
-  cannot overspend. It also saves Kalshi and Polymarket moneylines
+  cannot overspend. It also saves Kalshi and Polymarket moneylines, spreads
+  and totals
 - `ingest/bdl_lines_pull.py`, pregame snapshots of game odds and player props
-  from balldontlie, being trialled as a second line source
+  from balldontlie. It ran for a one-week trial that ended on 2026-12-26 and
+  is no longer scheduled
 - `ingest/bdl_stats_pull.py`, the nightly pull of player game stats, which
   only marks a date done once every game is final and every page is saved
 - `ingest/bdl_injuries_pull.py`, a timestamped snapshot of the injury report
@@ -114,11 +116,11 @@ The stages, in order.
 
 Lines come from the free plan of The Odds API, which limits what can be
 saved: game lines (moneyline, spread, total) and player points props from
-sportsbooks, plus moneylines from the prediction markets Kalshi and
-Polymarket. Every other stat will be scored against the baseline and the
+sportsbooks, plus the same three game markets from the prediction markets
+Kalshi and Polymarket where they list them. Every other stat will be scored against the baseline and the
 actual result, with no sportsbook comparison. A saved line is a snapshot from
 before tip-off: 30 to 60 minutes before the first game of a slate and up to
-four hours before later games. It is not the closing line.
+five hours before later games. It is not the closing line.
 
 ## Setup
 
