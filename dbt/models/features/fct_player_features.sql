@@ -88,9 +88,13 @@ select
     case when form.season = spine.season then form.games_played_season else 0 end as games_played_season,
     coalesce(form.games_in_last_10, 0) as games_in_last_10,
     {% for stat in stats %}
+    form.{{ stat }}_last1,
+    form.{{ stat }}_avg_last3,
     form.{{ stat }}_avg_last5,
     form.{{ stat }}_avg_last10,
+    form.{{ stat }}_avg_last20,
     case when form.season = spine.season then form.{{ stat }}_avg_season end as {{ stat }}_avg_season,
+    form.{{ stat }}_avg_career,
     {% endfor %}
     {% for stat in var('predicted_stats') %}
     form.{{ stat }}_median_last10,

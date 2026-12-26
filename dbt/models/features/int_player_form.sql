@@ -32,9 +32,15 @@ select
     count(*) over season_to_date as games_played_season,
     count(*) over last_10 as games_in_last_10,
     {% for stat in stats %}
+    -- Shorter and longer views than the last 5 and 10: the game just
+    -- played, the last 3, the last 20, and every game in the data.
+    {{ stat }} as {{ stat }}_last1,
+    avg({{ stat }}) over last_3 as {{ stat }}_avg_last3,
     avg({{ stat }}) over last_5 as {{ stat }}_avg_last5,
     avg({{ stat }}) over last_10 as {{ stat }}_avg_last10,
+    avg({{ stat }}) over last_20 as {{ stat }}_avg_last20,
     avg({{ stat }}) over season_to_date as {{ stat }}_avg_season,
+    avg({{ stat }}) over career as {{ stat }}_avg_career,
     {% endfor %}
     -- The middle value of the last 10 games: a second naive forecast. For
     -- stats that are often zero it is harder to beat than the average.
@@ -43,6 +49,9 @@ select
     {% endfor %}
 from played
 window
+    last_3 as (partition by player_id order by game_ts, game_id rows between 2 preceding and current row),
     last_5 as (partition by player_id order by game_ts, game_id rows between 4 preceding and current row),
     last_10 as (partition by player_id order by game_ts, game_id rows between 9 preceding and current row),
-    season_to_date as (partition by player_id, season order by game_ts, game_id rows between unbounded preceding and current row)
+    last_20 as (partition by player_id order by game_ts, game_id rows between 19 preceding and current row),
+    season_to_date as (partition by player_id, season order by game_ts, game_id rows between unbounded preceding and current row),
+    career as (partition by player_id order by game_ts, game_id rows between unbounded preceding and current row)

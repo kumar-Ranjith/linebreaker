@@ -8,8 +8,8 @@ unit_tests:
   - name: form_counts_only_finished_games_a_player_played
     description: >
       A did-not-play row and a game still in progress leave a player's form
-      untouched, the last-5 average runs across the summer, and the season
-      average starts again.
+      untouched, the last-3, last-5, last-20 and career averages run across the summer,
+      and the season average starts again.
     model: int_player_form
     given:
       - input: ref('dim_game')
@@ -30,10 +30,10 @@ unit_tests:
           - {player_id: 1, game_id: 105, team_id: 10, season: 2026, game_date: "2026-10-29", played: true, pts: 99}
     expect:
       rows:
-        - {game_id: 100, games_played_season: 1, pts_avg_last5: 50, pts_avg_season: 50, pts_median_last10: 50, next_game_ts: "2026-10-21 23:00:00+00"}
-        - {game_id: 101, games_played_season: 1, pts_avg_last5: 30, pts_avg_season: 10, pts_median_last10: 30, next_game_ts: "2026-10-23 23:00:00+00"}
-        - {game_id: 102, games_played_season: 2, pts_avg_last5: 30, pts_avg_season: 20, pts_median_last10: 30, next_game_ts: "2026-10-27 23:00:00+00"}
-        - {game_id: 104, games_played_season: 3, pts_avg_last5: 27.5, pts_avg_season: 20, pts_median_last10: 25, next_game_ts: null}
+        - {game_id: 100, games_played_season: 1, pts_last1: 50, pts_avg_last3: 50, pts_avg_last5: 50, pts_avg_last20: 50, pts_avg_season: 50, pts_avg_career: 50, pts_median_last10: 50, next_game_ts: "2026-10-21 23:00:00+00"}
+        - {game_id: 101, games_played_season: 1, pts_last1: 10, pts_avg_last3: 30, pts_avg_last5: 30, pts_avg_last20: 30, pts_avg_season: 10, pts_avg_career: 30, pts_median_last10: 30, next_game_ts: "2026-10-23 23:00:00+00"}
+        - {game_id: 102, games_played_season: 2, pts_last1: 30, pts_avg_last3: 30, pts_avg_last5: 30, pts_avg_last20: 30, pts_avg_season: 20, pts_avg_career: 30, pts_median_last10: 30, next_game_ts: "2026-10-27 23:00:00+00"}
+        - {game_id: 104, games_played_season: 3, pts_last1: 20, pts_avg_last3: 20, pts_avg_last5: 27.5, pts_avg_last20: 27.5, pts_avg_season: 20, pts_avg_career: 27.5, pts_median_last10: 25, next_game_ts: null}
 
   - name: team_season_form_starts_again_and_the_long_window_does_not
     description: >
