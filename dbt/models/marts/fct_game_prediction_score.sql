@@ -4,8 +4,8 @@
 --   h2h      predicted_value is the home team's chance of winning (0 to 1)
 --
 -- Each row carries the same question answered by the naive baseline, the
--- sportsbooks and, for h2h, the prediction markets. For h2h the squared
--- error is the Brier score.
+-- sportsbooks and the prediction markets (Kalshi and Polymarket), each where
+-- one was saved. For h2h the squared error is the Brier score.
 with results as (
     select
         game_id,
@@ -30,7 +30,11 @@ answers as (
             when 'spreads' then l.home_margin_line
             else l.home_prob_books
         end as line_value,
-        case when p.market_key = 'h2h' then l.home_prob_exchanges end as exchange_value
+        case p.market_key
+            when 'totals' then l.total_line_exchanges
+            when 'spreads' then l.home_margin_line_exchanges
+            else l.home_prob_exchanges
+        end as exchange_value
     from {{ ref('fct_prediction') }} as p
     join results as r on p.game_id = r.game_id
     left join {{ ref('fct_game_features') }} as f on p.game_id = f.game_id
@@ -53,6 +57,7 @@ select
     abs(predicted_value - actual_value) as abs_error,
     abs(baseline_value - actual_value) as baseline_abs_error,
     abs(line_value - actual_value) as line_abs_error,
+    abs(exchange_value - actual_value) as exchange_abs_error,
     power(predicted_value - actual_value, 2) as squared_error,
     power(baseline_value - actual_value, 2) as baseline_squared_error,
     power(line_value - actual_value, 2) as line_squared_error,

@@ -117,6 +117,33 @@ def test_a_result_exactly_on_the_line_takes_no_side():
     assert pd.isna(row["side_hit_rate"])
 
 
+def test_team_line_table_scores_the_prediction_markets_where_they_have_a_number():
+    # Three games with a books total of 220; the model says 222 each time.
+    # Only the first two also have a prediction market total.
+    rows = pd.DataFrame(
+        {
+            "prediction_mode": "backtest",
+            "market_key": "totals",
+            "model": "ridge",
+            "game_id": [1, 2, 3],
+            "predicted_value": 222.0,
+            "actual_value": [225.0, 215.0, 220.0],
+            "baseline_value": 210.0,
+            "line_value": 220.0,
+            "exchange_value": [224.0, 218.0, None],
+        }
+    )
+    row = results.error_against_line(rows).iloc[0]
+    assert row["predictions"] == 3
+    assert row["line_mae"] == pytest.approx(10 / 3)
+    assert row["exchange_games"] == 2
+    assert row["exchange_mae"] == pytest.approx(2.0)
+
+
+def test_player_line_table_has_no_prediction_market_columns():
+    assert "exchange_mae" not in results.error_against_line(player_rows()).columns
+
+
 def test_players_are_grouped_by_recent_minutes():
     table = results.error_by_minutes(player_rows()).set_index("minutes_group")
     assert table.loc["32 and up", "mae"] == pytest.approx(1.0)

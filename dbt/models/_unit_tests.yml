@@ -426,7 +426,8 @@ unit_tests:
       says 0.75 and is kept apart. Another exchange not in the
       reference list is in neither number. Book c has only one side priced
       and is left out. The home spread of -6.5 becomes a margin of 6.5.
-      Game 2 has only a total.
+      Kalshi's spread (-4.5) and total (220.5) go to the exchange columns
+      and stay out of the books' numbers. Game 2 has only a total.
     model: fct_game_consensus_line
     given:
       - input: ref('dim_book')
@@ -452,12 +453,15 @@ unit_tests:
           - {game_id: 1, book_key: a, market_key: spreads, outcome_side: away, price: -110, line: 6.5, snapshot_ts: "2026-12-20 22:00:00+00"}
           - {game_id: 1, book_key: a, market_key: totals, outcome_side: over, price: -110, line: 224.5, snapshot_ts: "2026-12-20 22:00:00+00"}
           - {game_id: 1, book_key: b, market_key: totals, outcome_side: over, price: -110, line: 226.5, snapshot_ts: "2026-12-20 22:00:00+00"}
+          - {game_id: 1, book_key: kalshi, market_key: spreads, outcome_side: home, price: -105, line: -4.5, snapshot_ts: "2026-12-20 22:00:00+00"}
+          - {game_id: 1, book_key: kalshi, market_key: totals, outcome_side: over, price: -105, line: 220.5, snapshot_ts: "2026-12-20 22:00:00+00"}
+          - {game_id: 1, book_key: other_exchange, market_key: totals, outcome_side: over, price: -105, line: 300.5, snapshot_ts: "2026-12-20 22:00:00+00"}
           - {game_id: 2, book_key: a, market_key: totals, outcome_side: over, price: -110, line: 210.5, snapshot_ts: "2026-12-20 22:00:00+00"}
           - {game_id: null, book_key: a, market_key: totals, outcome_side: over, price: -110, line: 199.5, snapshot_ts: "2026-12-20 22:00:00+00"}
     expect:
       rows:
-        - {game_id: 1, total_line: 225.5, home_margin_line: 6.5, home_prob_books: 0.55, home_prob_exchanges: 0.75, moneyline_books: 2}
-        - {game_id: 2, total_line: 210.5, home_margin_line: null, home_prob_books: null, home_prob_exchanges: null, moneyline_books: 0}
+        - {game_id: 1, total_line: 225.5, home_margin_line: 6.5, home_prob_books: 0.55, home_prob_exchanges: 0.75, total_line_exchanges: 220.5, home_margin_line_exchanges: 4.5, moneyline_books: 2}
+        - {game_id: 2, total_line: 210.5, home_margin_line: null, home_prob_books: null, home_prob_exchanges: null, total_line_exchanges: null, home_margin_line_exchanges: null, moneyline_books: 0}
 
   - name: game_features_use_each_teams_game_before
     description: >
@@ -493,7 +497,8 @@ unit_tests:
     description: >
       Game 1 finished 110 to 100 for the home team. The total (215 against
       210), the margin (4 against 10) and the win chance (0.75 against a win)
-      are each scored. Only h2h carries the exchange number. A prediction
+      are each scored, against the books and against the prediction markets
+      (no exchange spread was saved, so that one is empty). A prediction
       for the unfinished game 2 and a player prediction are not scored here.
     model: fct_game_prediction_score
     given:
@@ -506,7 +511,7 @@ unit_tests:
           - {game_id: 1, baseline_total: 220, baseline_home_margin: -2, baseline_home_win_prob: 0.5}
       - input: ref('fct_game_consensus_line')
         rows:
-          - {game_id: 1, total_line: 212.5, home_margin_line: 6.5, home_prob_books: 0.625, home_prob_exchanges: 0.875}
+          - {game_id: 1, total_line: 212.5, home_margin_line: 6.5, home_prob_books: 0.625, home_prob_exchanges: 0.875, total_line_exchanges: 211.5, home_margin_line_exchanges: null}
       - input: ref('fct_prediction')
         rows:
           - {prediction_id: t, market_key: totals, game_id: 1, predicted_value: 215}
@@ -516,6 +521,6 @@ unit_tests:
           - {prediction_id: p, market_key: player_points, game_id: 1, predicted_value: 20}
     expect:
       rows:
-        - {prediction_id: t, actual_value: 210, baseline_value: 220, line_value: 212.5, exchange_value: null, abs_error: 5, baseline_abs_error: 10, line_abs_error: 2.5, squared_error: 25, exchange_squared_error: null}
-        - {prediction_id: s, actual_value: 10, baseline_value: -2, line_value: 6.5, exchange_value: null, abs_error: 6, baseline_abs_error: 12, line_abs_error: 3.5, squared_error: 36, exchange_squared_error: null}
-        - {prediction_id: h, actual_value: 1, baseline_value: 0.5, line_value: 0.625, exchange_value: 0.875, abs_error: 0.25, baseline_abs_error: 0.5, line_abs_error: 0.375, squared_error: 0.0625, exchange_squared_error: 0.015625}
+        - {prediction_id: t, actual_value: 210, baseline_value: 220, line_value: 212.5, exchange_value: 211.5, abs_error: 5, baseline_abs_error: 10, line_abs_error: 2.5, exchange_abs_error: 1.5, squared_error: 25, exchange_squared_error: 2.25}
+        - {prediction_id: s, actual_value: 10, baseline_value: -2, line_value: 6.5, exchange_value: null, abs_error: 6, baseline_abs_error: 12, line_abs_error: 3.5, exchange_abs_error: null, squared_error: 36, exchange_squared_error: null}
+        - {prediction_id: h, actual_value: 1, baseline_value: 0.5, line_value: 0.625, exchange_value: 0.875, abs_error: 0.25, baseline_abs_error: 0.5, line_abs_error: 0.375, exchange_abs_error: 0.125, squared_error: 0.0625, exchange_squared_error: 0.015625}

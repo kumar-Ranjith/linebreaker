@@ -6,6 +6,8 @@
 --                       spread with its sign turned round: -6.5 becomes 6.5)
 --   home_prob_books     the home team's chance of winning by the moneylines
 --   home_prob_exchanges the same from the prediction markets, kept apart
+--   total_line_exchanges, home_margin_line_exchanges
+--                       the prediction markets' total and margin, kept apart
 --
 -- A book's two moneyline prices add up to more than 100%: the extra is its
 -- margin. Each book's pair is scaled to add up to exactly 100% first, then
@@ -55,10 +57,20 @@ win as (
 points as (
     select
         game_id,
-        median(line) filter (where market_key = 'totals' and outcome_side = 'over') as total_line,
-        median(-line) filter (where market_key = 'spreads' and outcome_side = 'home') as home_margin_line
+        median(line) filter (
+            where market_key = 'totals' and outcome_side = 'over' and not is_exchange
+        ) as total_line,
+        median(-line) filter (
+            where market_key = 'spreads' and outcome_side = 'home' and not is_exchange
+        ) as home_margin_line,
+        median(line) filter (
+            where market_key = 'totals' and outcome_side = 'over' and book_key in ({% for key in var('reference_exchanges') %}'{{ key }}'{{ ", " if not loop.last }}{% endfor %})
+        ) as total_line_exchanges,
+        median(-line) filter (
+            where market_key = 'spreads' and outcome_side = 'home' and book_key in ({% for key in var('reference_exchanges') %}'{{ key }}'{{ ", " if not loop.last }}{% endfor %})
+        ) as home_margin_line_exchanges
     from latest
-    where not is_exchange
+    where market_key in ('totals', 'spreads')
     group by game_id
 )
 
@@ -68,6 +80,8 @@ select
     points.home_margin_line,
     win.home_prob_books,
     win.home_prob_exchanges,
+    points.total_line_exchanges,
+    points.home_margin_line_exchanges,
     coalesce(win.moneyline_books, 0) as moneyline_books
 from points
 full join win on points.game_id = win.game_id

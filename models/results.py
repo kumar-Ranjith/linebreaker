@@ -134,7 +134,12 @@ def error_against_baseline(scores: pd.DataFrame) -> pd.DataFrame:
 def error_against_line(scores: pd.DataFrame) -> pd.DataFrame:
     """Only the rows that have a line: the model, the line and the baseline
     on the same games. `side_hit_rate` is how often the model was on the
-    right side of the line when the two disagreed; a coin scores 0.5."""
+    right side of the line when the two disagreed; a coin scores 0.5.
+
+    For team markets two more columns: `exchange_games`, how many of those
+    games also have a prediction market number, and `exchange_mae`, that
+    number's error on them. It covers fewer games than `line_mae`, so
+    compare the two with care."""
     columns = [
         "prediction_mode",
         "market_key",
@@ -146,9 +151,21 @@ def error_against_line(scores: pd.DataFrame) -> pd.DataFrame:
         "sides_taken",
         "side_hit_rate",
     ]
+    with_exchange = "exchange_value" in scores.columns
+    if with_exchange:
+        columns = [*columns, "exchange_games", "exchange_mae"]
     rows = scores[scores["line_value"].notna()]
     out = []
     for (mode, market, model), group in rows.groupby(["prediction_mode", "market_key", "model"]):
+        extra = {}
+        if with_exchange:
+            both = group[group["exchange_value"].notna()]
+            extra = {
+                "exchange_games": len(both),
+                "exchange_mae": (both["exchange_value"] - both["actual_value"]).abs().mean()
+                if len(both)
+                else np.nan,
+            }
         took_over = group["predicted_value"] > group["line_value"]
         went_over = group["actual_value"] > group["line_value"]
         decided = (group["predicted_value"] != group["line_value"]) & (
@@ -167,6 +184,7 @@ def error_against_line(scores: pd.DataFrame) -> pd.DataFrame:
                 "side_hit_rate": (took_over == went_over)[decided].mean()
                 if decided.any()
                 else np.nan,
+                **extra,
             }
         )
     return pd.DataFrame(out, columns=columns)

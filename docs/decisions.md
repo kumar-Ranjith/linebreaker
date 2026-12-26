@@ -1121,6 +1121,39 @@ hours.
 Limit: the warehouse stores these spreads and totals, but only the
 prediction markets' moneyline is scored against the models so far.
 
+### 2026-12-26: Prediction market spreads and totals are scored
+`fct_game_consensus_line` now carries the prediction markets' total and
+margin (the middle of Kalshi and Polymarket) next to the sportsbooks', and
+`fct_game_prediction_score` compares them with each total and margin
+prediction, as it already did for the win chance. The results report shows
+them in the team line table with their own game count, because they cover
+fewer games than the books.
+
+No game has such a number yet: the first pull that asks for them is on
+2026-12-26. One thing to check when they arrive: if a prediction market
+lists several totals or spreads for a game, the Silver load keeps one row
+per market, which may not be the one closest to even.
+
+### 2026-12-26: Results after the form changes
+Both backtests were rerun on four seasons with the new player and team
+features, and `docs/results/` was written again. Blend against the
+last-10 baseline, 92,002 player games:
+
+| stat | blend | baseline | was |
+|---|---|---|---|
+| points | 4.439 | 4.670 | 4.466 |
+| rebounds | 1.836 | 1.934 | 1.847 |
+| assists | 1.281 | 1.364 | 1.288 |
+| threes | 0.823 | 0.894 | 0.825 |
+| steals | 0.637 | 0.717 | 0.638 |
+| blocks | 0.419 | 0.516 | 0.422 |
+| turnovers | 0.819 | 0.903 | 0.822 |
+
+The blend also beats the last-10 median on all seven (steals 0.675,
+blocks 0.442). Team markets are in the entry above. Against the books the
+models are still behind: points 4.92 against the line's 4.84 on 484 player
+games; win chance Brier 0.226 against 0.211 on 40 games.
+
 ---
 
 ## Open (not yet decided)
