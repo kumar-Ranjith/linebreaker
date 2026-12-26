@@ -1052,6 +1052,30 @@ Cost seen: one backtest run is now about 5.1 million saved player
 predictions, the player backtest takes about six hours on a laptop, and
 the warehouse build takes about 11 minutes and makes a file near 1 GB.
 
+### 2026-12-26: Team models get a longer view of each team
+The team models only saw each team's last 10 games. They now also get the
+team's season so far (games played, points for and against, average margin)
+and the same three averages over its last 30 games, which can reach back
+into the season before. Both are built in `int_team_form` with SQL windows
+and read from the team's previous game, like every other feature.
+
+Why: ten games is a noisy read of how good a team is. On four seasons
+(4,127 games), blend against the run before:
+
+- total points: 15.03, was 15.08 (baseline 15.84)
+- home margin: 11.27, was 11.41 (baseline 11.78)
+- win chance, Brier score: 0.210, was 0.215 (baseline 0.226)
+
+Tried and left out:
+- An Elo rating (one number per team, moved after each game). It was as
+  good as the season figures on margin (11.22) but no better once they are
+  in, and it has to be worked out game by game in Python, not in SQL.
+- Margin in the same setting (home games for the home team, road games for
+  the road team). No gain over the plain figures.
+
+On the 40 games with a line the books are still ahead on win chance
+(Brier 0.211 against 0.226 for the blend). Forty games is too few to read.
+
 ### 2026-12-26: Prediction market spreads and totals come from The Odds API
 The balldontlie trial ended, and with it the free Kalshi and Polymarket
 spreads and totals. The exchanges call to The Odds API now asks for
