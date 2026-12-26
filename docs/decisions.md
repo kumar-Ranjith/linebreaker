@@ -912,7 +912,15 @@ no bonuses.
 How they were checked: both sites' rules pages refuse automated reads, so
 the values were confirmed from search results that quote the FanDuel rules
 page and from DraftKings guides (RotoWire, RotoGrinders). They agree with
-each other. The owner should look at both rules pages once by hand.
+each other.
+
+Checked by hand on 2026-12-26: the owner read the DraftKings NBA scoring
+table. All nine values match the seed, and the double-double and
+triple-double count the same five stats the project counts (points,
+rebounds, assists, blocks, steals), each bonus at most once per player. The
+page does not spell out that a triple-double also earns the double-double
+bonus; the project still assumes it does. The FanDuel rules page has not
+been read by hand yet.
 
 One known gap. The DraftKings bonuses depend on reaching 10 in two or
 three stats in one game. A forecast of averages cannot say how likely that
