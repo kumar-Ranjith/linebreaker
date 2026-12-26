@@ -1052,6 +1052,27 @@ Cost seen: one backtest run is now about 5.1 million saved player
 predictions, the player backtest takes about six hours on a laptop, and
 the warehouse build takes about 11 minutes and makes a file near 1 GB.
 
+### 2026-12-26: Prediction market spreads and totals come from The Odds API
+The balldontlie trial ended, and with it the free Kalshi and Polymarket
+spreads and totals. The exchanges call to The Odds API now asks for
+moneyline, spread and total instead of the moneyline alone. The balldontlie
+lines step is removed from the lines workflow; the week of files it saved
+stays as a small dated sample.
+
+Cost: a paid run goes from 4 credits to 6, before one credit a game for
+points props. To stay inside the 500 free credits, one paid run now covers
+the games of the next five hours instead of four. Replayed against the tip
+times of 2026-12-21 to 2026-12-25 (33 games), four hours made 9 paid runs
+and five hours made 6, so credit use stays about where it was (roughly 14 a
+day). The credit floor drops from 60 to 40.
+
+Given up: a late game's line can now be saved up to five hours before its
+tip instead of four; the average gap in the replay went from 1.4 to 1.7
+hours.
+
+Limit: the warehouse stores these spreads and totals, but only the
+prediction markets' moneyline is scored against the models so far.
+
 ---
 
 ## Open (not yet decided)

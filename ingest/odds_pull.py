@@ -8,12 +8,12 @@ What one run does, in order:
    With ``--trigger-minutes`` it also stops unless one of those games tips
    within that many minutes.
 3. Pulls moneyline, spread and total for those games in one call (3 credits).
-4. Pulls the moneyline for the same games from the exchanges region, which
-   includes the prediction markets Kalshi and Polymarket (1 credit).
+4. Pulls moneyline, spread and total for the same games from the exchanges
+   region, which includes the prediction markets Kalshi and Polymarket
+   (3 credits).
 5. Pulls player points props for each of those games (1 credit per game).
 
-A call costs one credit per market per region, which is why the exchanges call
-asks for the moneyline only.
+A call costs one credit per market per region.
 
 Every response is saved unchanged as raw JSON under
 ``<out>/date=YYYY-MM-DD/`` where the date is the UTC date of the pull.
@@ -24,7 +24,7 @@ and stops cleanly if the balance is below it. A clean stop exits with code 0
 so the files already saved still get committed.
 
 Why the trigger exists: the script is started every half hour, and each paid
-run costs 4 credits before any props. The trigger makes a run wait until a
+run costs 6 credits before any props. The trigger makes a run wait until a
 game is close to tip, then the window takes every game of the next few hours
 in the same run. Lines are saved close to tip without paying for a run at
 every tip time.
@@ -35,7 +35,7 @@ Run it by hand:
 
 The scheduled job runs:
 
-    python -m ingest.odds_pull --out raw/odds --window-hours 4 --trigger-minutes 90
+    python -m ingest.odds_pull --out raw/odds --window-hours 5 --trigger-minutes 60
 """
 
 import argparse
@@ -54,7 +54,7 @@ GAME_MARKETS = "h2h,spreads,totals"
 PROP_MARKETS = "player_points"
 REGION = "us"
 EXCHANGE_REGION = "us_ex"  # exchanges and prediction markets
-EXCHANGE_MARKETS = "h2h"
+EXCHANGE_MARKETS = "h2h,spreads,totals"
 DEFAULT_CREDIT_FLOOR = 60
 
 log = logging.getLogger("odds_pull")
@@ -212,7 +212,7 @@ def run(
         )
         save(f"game_odds_{stamp}.json", game_body)
 
-        # 4. Moneyline from the exchanges region for the same games, one call.
+        # 4. The same three markets from the exchanges region, one call.
         exchange_body = client.get(
             "exchange_odds",
             "/odds",
