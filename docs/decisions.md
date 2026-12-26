@@ -1163,6 +1163,38 @@ blocks 0.442). Team markets are in the entry above. Against the books the
 models are still behind: points 4.92 against the line's 4.84 on 484 player
 games; win chance Brier 0.226 against 0.211 on 40 games.
 
+### 2026-12-26: The median of the last 10 is an official second baseline
+Decided by the owner. Each of the seven player stats now has two naive
+baselines, and a model has to beat both before the project says it adds
+anything:
+
+- `baseline_last10`, the average of the player's last 10 games.
+- `baseline_median10`, the median of the same 10 games.
+
+Why two. Mean absolute error rewards a forecast of the middle value, so for
+stats that are usually 0 or 1 the median is the harder one to beat (see the
+2026-12-22 entry: it beat both first models on steals and blocks). On
+points and rebounds the average is the harder one. Reporting only the
+average would flatter the models on the low-count stats.
+
+Backtest, 92,002 player games:
+
+| stat | last-10 average | last-10 median | blend |
+|---|---|---|---|
+| points | 4.670 | 4.720 | 4.439 |
+| rebounds | 1.934 | 1.946 | 1.836 |
+| assists | 1.364 | 1.355 | 1.281 |
+| threes | 0.894 | 0.868 | 0.823 |
+| steals | 0.717 | 0.675 | 0.637 |
+| blocks | 0.516 | 0.442 | 0.419 |
+| turnovers | 0.903 | 0.878 | 0.819 |
+
+Nothing new was built for this: the median has been scored in every
+backtest since 2026-12-22 and is in every table of the results report. In
+those tables the `baseline_mae` column is the average, and the median has
+its own rows as `baseline_median10`. Combos, fantasy points and the team
+markets keep one baseline each.
+
 ---
 
 ## Open (not yet decided)

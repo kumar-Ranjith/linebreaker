@@ -4,8 +4,9 @@
 warehouse and the predictions run nightly in the cloud. A first results
 report on four seasons of backtests is in
 [`docs/results/results.md`](docs/results/results.md): the blended model
-beats the last-10 baseline on every player stat, and on player points it
-sits between the baseline and the sportsbook line. Very few games have a
+beats both naive baselines (the average and the median of a player's last
+10 games) on all seven player stats, and on player points it sits between
+the baselines and the sportsbook line. Very few games have a
 saved line yet, and live predictions have only just started, so the
 comparison with sportsbooks is still thin. The write-up is not started; see
 the plan below.
@@ -103,7 +104,8 @@ advice and no profit claims.
   stat predictions. Team models cover the game
   total, the home margin and the home team's chance of winning (logistic
   regression, with a calibration table and chart). Each is scored next to a
-  naive baseline and, where a line was saved, next to the sportsbooks and the
+  naive baseline (player stats have two: the average and the median of the
+  last 10 games) and, where a line was saved, next to the sportsbooks and the
   Kalshi and Polymarket numbers (win chance, and total and margin once those
   have been collected; none had been by 2026-12-26). Predictions are saved as append-only files. `models/run_results.py`
   turns the scored predictions into the results report: tables and charts
