@@ -21,25 +21,32 @@ MARKETS = {
 }
 
 FORM_STATS = ["minutes", "pts", "reb", "ast", "fg3m", "stl", "blk", "tov", "fga", "fg3a", "fta"]
-FORM_WINDOWS = ["last5", "last10", "season"]
+# From the last 3 games to every game in the data. ``season`` starts again
+# each season; ``career`` does not, so it is there on opening night.
+FORM_WINDOWS = ["last3", "last5", "last10", "last20", "season", "career"]
 
-FEATURES = [f"{stat}_avg_{window}" for stat in FORM_STATS for window in FORM_WINDOWS] + [
-    "days_rest",
-    "is_back_to_back",
-    "is_home",
-    "games_played_season",
-    "games_in_last_10",
-    "team_off_rating_last10",
-    "team_pace_last10",
-    "opponent_def_rating_last10",
-    "opponent_pace_last10",
-    "team_regulars_out",
-    "team_minutes_out",
-    "team_pts_out",
-    "opponent_regulars_out",
-    "opponent_minutes_out",
-    "opponent_pts_out",
-]
+FEATURES = (
+    [f"{stat}_avg_{window}" for stat in FORM_STATS for window in FORM_WINDOWS]
+    # The game just played, on its own.
+    + [f"{stat}_last1" for stat in FORM_STATS]
+    + [
+        "days_rest",
+        "is_back_to_back",
+        "is_home",
+        "games_played_season",
+        "games_in_last_10",
+        "team_off_rating_last10",
+        "team_pace_last10",
+        "opponent_def_rating_last10",
+        "opponent_pace_last10",
+        "team_regulars_out",
+        "team_minutes_out",
+        "team_pts_out",
+        "opponent_regulars_out",
+        "opponent_minutes_out",
+        "opponent_pts_out",
+    ]
+)
 
 # Rest longer than this is treated the same: a summer break is not 150 days
 # "more rested" than a week off.

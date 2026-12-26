@@ -1076,6 +1076,30 @@ Tried and left out:
 On the 40 games with a line the books are still ahead on win chance
 (Brier 0.211 against 0.226 for the blend). Forty games is too few to read.
 
+### 2026-12-26: Player models get shorter and longer views of form
+Each box score stat had three averages: last 5, last 10 and the season.
+Four more are added for every stat: the game just played, the last 3, the
+last 20, and every game in the data (which is still there on opening
+night, when the season average is empty). All are SQL windows in
+`int_player_form`, read from the player's previous game.
+
+Why: tried first on points, on the same folds, before any dbt change.
+Boosting went from 4.473 to 4.447 with these four, and the gain came from
+both ends (short views alone 4.457, long views alone 4.467). On the full
+points backtest (92,002 player games): blend 4.439, was 4.466; boosting
+4.443, was 4.471; ridge 4.491, was 4.518; baseline 4.670.
+
+Tried and left out:
+- An average that weights recent games more (exponential). Worth about
+  0.003 on top, and it is awkward to write as a SQL window.
+- The spread of a player's last 10 games. No gain.
+- Boosting settings: 400 trees instead of 200, deeper trees, and a slower
+  learning rate with more trees. None moved points by more than 0.003, so
+  the settings stay as they were.
+
+On the 484 player games with a points line, the line is still ahead: 4.84
+against 4.92 for the blend (baseline 5.14).
+
 ### 2026-12-26: Prediction market spreads and totals come from The Odds API
 The balldontlie trial ended, and with it the free Kalshi and Polymarket
 spreads and totals. The exchanges call to The Odds API now asks for
