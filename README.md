@@ -22,6 +22,18 @@ every prediction with a timestamp, and score each one against three
 references: the sportsbook line, a last-10-games average, and the actual
 result. The results will be published whichever side wins.
 
+## How it fits together
+
+![Architecture: two APIs on the left, raw files, Silver tables, the warehouse, models and the results report, all run by GitHub Actions](docs/architecture.png)
+
+Two APIs are pulled on a schedule and saved unchanged. PySpark cleans the
+raw files into Apache Iceberg tables. dbt builds a star schema, the model
+features and the scores in DuckDB. The models read the features and save
+their predictions before tip-off; the next night's build scores them. A
+small Cloudflare Worker starts each run on time, and two small workflows
+open an issue if a run fails or never starts. The picture is drawn by
+`scripts/architecture_chart.py`.
+
 ## What this is not
 
 It is not a betting tool. There is no prediction page, no picks, no betting
@@ -46,7 +58,9 @@ advice and no profit claims.
 - `ingest/bdl_backfill.py`, a backfill of past seasons that works to a time
   budget each night and carries on where it stopped
 - `scheduler/`, a small Cloudflare Worker that starts the GitHub Actions
-  workflows on time, because GitHub's own cron skipped most starts
+  workflows on time, because GitHub's own cron skipped most starts. The
+  workflows themselves live in a private repo next to the raw data; two of
+  them open an issue when a run fails or when the nightly run is missing
 - `transform/spark/odds_lines.py`, the Silver job for saved lines: game lines
   and player prop lines, one row per snapshot, with the main line marked where
   a book lists several
@@ -90,7 +104,8 @@ advice and no profit claims.
   total, the home margin and the home team's chance of winning (logistic
   regression, with a calibration table and chart). Each is scored next to a
   naive baseline and, where a line was saved, next to the sportsbooks and the
-  Kalshi and Polymarket prices. Predictions are saved as append-only files. `models/run_results.py`
+  Kalshi and Polymarket numbers (win chance, and total and margin once those
+  have been collected; none had been by 2026-12-26). Predictions are saved as append-only files. `models/run_results.py`
   turns the scored predictions into the results report: tables and charts
   of averages only, with live and backtest kept apart
   The latest report, on four seasons of games, is in
