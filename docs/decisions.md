@@ -1212,6 +1212,35 @@ no player rows, no lines, no single predictions. A test checks the file
 has no player ids. No time of writing is saved in it, so running the
 script twice on the same warehouse gives the same file.
 
+### 2026-12-26: Tried and left out: opponent defence by position
+Idea: some teams give up more points to guards than to big men, so a
+player's forecast could use how the opponent has defended his position.
+Each player was put in one of three groups from his listed position (guard,
+forward, centre; a "G-F" counts as a guard). Three features were tried for
+points, all from the opponent's earlier games only: points per 36 minutes
+it allowed to that group over its last 20 games, the same figure minus the
+league's rate for the group that season, and its season-to-date figure
+minus the league's.
+
+Points backtest on four seasons, 92,002 player games, mean absolute error:
+
+| | Now | Plus position group | Plus defence by position |
+|---|---|---|---|
+| Ridge | 4.491 | 4.492 | 4.492 |
+| Gradient boosting | 4.444 | 4.443 | 4.440 |
+| Count model | 4.467 | 4.467 | 4.462 |
+| Blend | 4.440 | 4.439 | 4.437 |
+
+The blend improved by 0.003 points, less than a tenth of a percent, and
+the position group alone by nothing. That is too little to pay for three
+more features, a new intermediate table and their tests, so nothing was
+added. A 95% range for the difference was not worked out.
+
+Likely reasons it is weak: three position groups are coarse, the listed
+position is a single label per player, and the opponent's overall
+defensive rating is already a feature. Finer matchup data (who guards
+whom) is not in the source.
+
 ---
 
 ## Open (not yet decided)
