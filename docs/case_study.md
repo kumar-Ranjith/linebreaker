@@ -7,8 +7,8 @@ rewritten when more lines have been saved. Every number here comes from
 
 ## The question
 
-How close can a model built on public NBA data get to sportsbook lines, and
-where does it beat or lose to a naive guess?
+How close can a model built on public NBA box score stats get to sportsbook
+lines, and where does it beat or lose to a naive guess?
 
 I wanted an answer I could trust, so the project had three rules from the
 start:
@@ -137,8 +137,10 @@ the stat predictions and scored on their own:
 Lines have only been saved since 2026-12-20 and live predictions since
 2026-12-21, so this section is small on purpose. It uses live predictions
 only, because only they were saved before the games were played. (The
-report also scores backtest predictions against the lines saved for those
-same days; they tell the same story.)
+report also scores backtest predictions against the lines saved from
+2026-12-20 to 2026-12-23. On those 484 player games the line misses points
+by 4.84, the blend by 4.92 and the last-10 average by 5.14: the same
+order as the live rows below.)
 
 45 games were scored and all 45 have a line. The blend was added on the
 third night, so its rows cover 40 of them, and each row below compares
@@ -166,12 +168,17 @@ reference next to the sportsbooks. Their win chance has been saved since
 games that have all three numbers, the blend, the books and the prediction
 markets miss the total by 10.8, 10.9 and 11.0 points and the margin by 9.6,
 9.9 and 9.9. Those are the same within any honest margin of error; the
-table exists so the comparison is ready when the sample is not this small.
+comparison is built and ready for when the sample is not this small.
 
 ## Limits
 
 - Lines cover game markets and player points only, from a free plan. The
   other six stats have no sportsbook comparison.
+- The one-week trial of the paid odds feed (41 games, 2026-12-20 to
+  2026-12-26) did save over/under lines for rebounds, assists, threes and
+  the combos. Those files are kept but have not been loaded or scored: one
+  week is too few games to compare on, and the feed stopped when the trial
+  did.
 - The line is a pregame snapshot, not the closing line.
 - Fantasy point predictions leave out the DraftKings double-double bonus
   and run about 0.1 points low for it.
@@ -188,6 +195,6 @@ table exists so the comparison is ready when the sample is not this small.
   points: predicting minutes first, and how each opponent defends each
   position. Finer matchup data (who guards whom) is not in the source.
 - My guess is that the next gain is in timing, not in another feature. The
-  injury report is already pulled, but the predictions are made in the
-  morning; a prediction made closer to tip-off would see who is ruled out
+  injury report is already pulled, but the predictions are made many hours
+  before tip-off; one made closer to the game would see who is ruled out
   late.
