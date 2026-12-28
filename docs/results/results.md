@@ -384,8 +384,8 @@ Teams:
 | all | baseline_last10 | 45 | 0.221 | 0.632 |
 | all | blend | 40 | 0.232 | 0.657 |
 | all | logistic | 45 | 0.238 | 0.670 |
-| games with a moneyline | baseline_last10 | 45 | 0.221 | 0.632 |
+| games with a moneyline | baseline_last10 | 40 | 0.219 | 0.628 |
 | games with a moneyline | blend | 40 | 0.232 | 0.657 |
-| games with a moneyline | logistic | 45 | 0.238 | 0.670 |
-| games with a moneyline | sportsbooks | 45 | 0.219 | 0.635 |
-| games with a moneyline | prediction_markets | 45 | 0.219 | 0.637 |
+| games with a moneyline | logistic | 40 | 0.237 | 0.668 |
+| games with a moneyline | sportsbooks | 40 | 0.226 | 0.652 |
+| games with a moneyline | prediction_markets | 40 | 0.227 | 0.655 |

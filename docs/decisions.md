@@ -297,6 +297,25 @@ when the trial ends. Raw data still stays out of this repo: The Odds API does
 not allow its raw data to be redistributed, and one rule for both sources is
 simpler to keep than two.
 
+Update 2026-12-28. The terms were read again (still dated 2026-12-20) with
+one question: may the lines saved during the one-week trial of the odds
+feed be kept now that the trial is over? The terms do not mention trials
+at all. Section 6 says data lawfully obtained may be kept and used after
+"your subscription or access ends", and section 17 says termination does
+not take those permissions back. So the trial week's files stay in private
+storage. They are not loaded or scored: 41 games is too few to compare on.
+Kalshi's and Polymarket's own terms were not read, because the project
+never calls either one; their numbers arrive through The Odds API and are
+handled under its terms.
+
+### 2026-12-28: The win chance table compares on the same games
+In the results report, the rows for games with a moneyline scored the live
+blend on 40 games and the other models, the sportsbooks and the prediction
+markets on 45, because the blend was added on the third live night. Those
+rows now use only games that every model forecast, so the Brier scores
+next to each other are on the same games (live: blend 0.232, baseline
+0.219, sportsbooks 0.226). The backtest rows did not change.
+
 ### 2026-12-21: Problem: GitHub's cron skipped most scheduled starts
 The lines job was set to start every half hour so that each game's line is
 saved close to tip-off. On the first evening GitHub made one scheduled start

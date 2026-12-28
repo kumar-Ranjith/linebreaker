@@ -235,8 +235,11 @@ def win_probability(team_scores: pd.DataFrame) -> pd.DataFrame:
     """Brier score and log loss for the home team's chance of winning.
 
     The first rows per mode cover every scored game. The rows marked
-    `games with a moneyline` cover only those, so the model, the
-    sportsbooks and the prediction markets are compared on the same games.
+    `games with a moneyline` cover only games that have one and that every
+    model forecast, so the models and the sportsbooks are compared on the
+    same games. (A model added later, such as the live blend, has fewer
+    games than the rest.) The prediction markets cover fewer games still;
+    their row shows its own count.
     """
     columns = ["prediction_mode", "games_covered", "source", "games", "brier", "log_loss"]
     rows = team_scores[team_scores["market_key"] == "h2h"]
@@ -245,6 +248,10 @@ def win_probability(team_scores: pd.DataFrame) -> pd.DataFrame:
         for model, group in in_mode.groupby("model"):
             out.append((mode, "all", model, group["predicted_value"], group["actual_value"]))
         with_line = in_mode[in_mode["line_value"].notna()]
+        # Keep only the games every model forecast.
+        models_per_game = with_line.groupby("game_id")["model"].nunique()
+        shared = models_per_game[models_per_game == with_line["model"].nunique()].index
+        with_line = with_line[with_line["game_id"].isin(shared)]
         if with_line.empty:
             continue
         for model, group in with_line.groupby("model"):
