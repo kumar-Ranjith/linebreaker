@@ -308,14 +308,6 @@ Kalshi's and Polymarket's own terms were not read, because the project
 never calls either one; their numbers arrive through The Odds API and are
 handled under its terms.
 
-### 2026-12-28: The win chance table compares on the same games
-In the results report, the rows for games with a moneyline scored the live
-blend on 40 games and the other models, the sportsbooks and the prediction
-markets on 45, because the blend was added on the third live night. Those
-rows now use only games that every model forecast, so the Brier scores
-next to each other are on the same games (live: blend 0.232, baseline
-0.219, sportsbooks 0.226). The backtest rows did not change.
-
 ### 2026-12-21: Problem: GitHub's cron skipped most scheduled starts
 The lines job was set to start every half hour so that each game's line is
 saved close to tip-off. On the first evening GitHub made one scheduled start
@@ -1292,6 +1284,14 @@ fits with about 30 credits to spare; 12 hours saves little more.
 What it costs. The typical line is still saved about two hours before
 tip. The oldest tenth of lines move from about 4 hours before tip to
 about 7. The snapshot time is saved with every line, as before.
+
+### 2026-12-28: The win chance table compares on the same games
+In the results report, the rows for games with a moneyline scored the live
+blend on 40 games and the other models, the sportsbooks and the prediction
+markets on 45, because the blend was added on the third live night. Those
+rows now use only games that every model forecast, so the Brier scores
+next to each other are on the same games (live: blend 0.232, baseline
+0.219, sportsbooks 0.226). The backtest rows did not change.
 
 ---
 
