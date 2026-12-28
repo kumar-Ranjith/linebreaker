@@ -106,8 +106,8 @@ advice and no profit claims.
   regression, with a calibration table and chart). Each is scored next to a
   naive baseline (player stats have two: the average and the median of the
   last 10 games) and, where a line was saved, next to the sportsbooks and the
-  Kalshi and Polymarket numbers (win chance, and total and margin once those
-  have been collected; none had been by 2026-12-26). Predictions are saved as append-only files. `models/run_results.py`
+  Kalshi and Polymarket numbers (win chance, and total and margin from
+  2026-12-26 on; 21 games had them by 2026-12-27). Predictions are saved as append-only files. `models/run_results.py`
   turns the scored predictions into the results report: tables and charts
   of averages only, with live and backtest kept apart. The same tables are
   saved as [`docs/results/results.json`](docs/results/results.json)

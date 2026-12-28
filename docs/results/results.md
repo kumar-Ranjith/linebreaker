@@ -13,14 +13,14 @@ Players:
 | prediction_mode | games | predictions | first_date | last_date |
 |---|---|---|---|---|
 | backtest | 4,298 | 7,360,160 | 2023-11-09 | 2026-12-23 |
-| live | 20 | 33,004 | 2026-12-21 | 2026-12-23 |
+| live | 45 | 76,764 | 2026-12-21 | 2026-12-27 |
 
 Teams:
 
 | prediction_mode | games | predictions | first_date | last_date |
 |---|---|---|---|---|
 | backtest | 4,127 | 45,397 | 2023-12-04 | 2026-12-25 |
-| live | 24 | 249 | 2026-12-21 | 2026-12-25 |
+| live | 45 | 480 | 2026-12-21 | 2026-12-27 |
 
 ## Backtest
 
@@ -189,7 +189,7 @@ Teams:
 | spreads | boosting_mean | 40 | 13.791 | 13.412 | 13.166 | 40 | 0.550 | 0 |  |
 | spreads | ridge | 40 | 13.582 | 13.412 | 13.166 | 40 | 0.525 | 0 |  |
 | totals | baseline_last10 | 40 | 15.567 | 15.550 | 15.567 | 39 | 0.487 | 0 |  |
-| totals | blend | 40 | 15.452 | 15.550 | 15.568 | 40 | 0.575 | 0 |  |
+| totals | blend | 40 | 15.452 | 15.550 | 15.567 | 40 | 0.575 | 0 |  |
 | totals | boosting_mean | 40 | 15.142 | 15.550 | 15.568 | 40 | 0.575 | 0 |  |
 | totals | ridge | 40 | 15.811 | 15.550 | 15.568 | 40 | 0.475 | 0 |  |
 
@@ -220,172 +220,172 @@ Teams:
 
 | market_key | model | predictions | mae | baseline_mae | difference_pct |
 |---|---|---|---|---|---|
-| player_assists | baseline_last10 | 449 | 1.319 | 1.337 | -1.409 |
-| player_assists | baseline_median10 | 449 | 1.336 | 1.337 | -0.081 |
-| player_assists | blend | 341 | 1.246 | 1.305 | -4.476 |
-| player_assists | blend_mean | 341 | 1.252 | 1.305 | -4.027 |
-| player_assists | boosting | 449 | 1.295 | 1.337 | -3.156 |
-| player_assists | boosting_mean | 449 | 1.303 | 1.337 | -2.562 |
-| player_assists | poisson_median | 341 | 1.246 | 1.305 | -4.476 |
-| player_assists | ridge | 449 | 1.293 | 1.337 | -3.320 |
-| player_blocks | baseline_last10 | 449 | 0.442 | 0.442 | -0.041 |
-| player_blocks | baseline_median10 | 449 | 0.345 | 0.442 | -21.947 |
-| player_blocks | blend | 341 | 0.320 | 0.448 | -28.600 |
-| player_blocks | blend_mean | 341 | 0.449 | 0.448 | 0.248 |
-| player_blocks | boosting | 449 | 0.403 | 0.442 | -8.854 |
-| player_blocks | boosting_mean | 449 | 0.460 | 0.442 | 4.052 |
-| player_blocks | poisson_median | 341 | 0.320 | 0.448 | -28.600 |
-| player_blocks | ridge | 449 | 0.452 | 0.442 | 2.299 |
-| player_fantasy_draftkings | baseline_last10 | 449 | 7.569 | 7.647 | -1.013 |
-| player_fantasy_draftkings | blend_mean | 341 | 7.574 | 7.878 | -3.868 |
-| player_fantasy_draftkings | boosting_mean | 449 | 7.382 | 7.647 | -3.459 |
-| player_fantasy_draftkings | ridge | 449 | 7.373 | 7.647 | -3.573 |
-| player_fantasy_fanduel | baseline_last10 | 449 | 7.588 | 7.664 | -1.000 |
-| player_fantasy_fanduel | blend_mean | 341 | 7.642 | 7.933 | -3.663 |
-| player_fantasy_fanduel | boosting_mean | 449 | 7.423 | 7.664 | -3.149 |
-| player_fantasy_fanduel | ridge | 449 | 7.395 | 7.664 | -3.518 |
-| player_points | baseline_last10 | 449 | 4.467 | 4.469 | -0.047 |
-| player_points | baseline_median10 | 449 | 4.433 | 4.469 | -0.802 |
-| player_points | blend | 341 | 4.358 | 4.457 | -2.218 |
-| player_points | blend_mean | 341 | 4.387 | 4.457 | -1.577 |
-| player_points | boosting | 449 | 4.412 | 4.469 | -1.274 |
-| player_points | boosting_mean | 449 | 4.434 | 4.469 | -0.782 |
-| player_points | poisson_median | 341 | 4.364 | 4.457 | -2.095 |
-| player_points | ridge | 449 | 4.419 | 4.469 | -1.111 |
-| player_points_assists | baseline_last10 | 449 | 4.937 | 4.972 | -0.708 |
-| player_points_assists | blend_mean | 341 | 4.814 | 4.951 | -2.774 |
-| player_points_assists | boosting_mean | 449 | 4.860 | 4.972 | -2.251 |
-| player_points_assists | ridge | 449 | 4.861 | 4.972 | -2.246 |
-| player_points_rebounds | baseline_last10 | 449 | 5.401 | 5.441 | -0.745 |
-| player_points_rebounds | blend_mean | 341 | 5.383 | 5.514 | -2.381 |
-| player_points_rebounds | boosting_mean | 449 | 5.339 | 5.441 | -1.881 |
-| player_points_rebounds | ridge | 449 | 5.329 | 5.441 | -2.070 |
-| player_points_rebounds_assists | baseline_last10 | 449 | 5.927 | 5.987 | -1.007 |
-| player_points_rebounds_assists | blend_mean | 341 | 5.897 | 6.089 | -3.153 |
-| player_points_rebounds_assists | boosting_mean | 449 | 5.805 | 5.987 | -3.044 |
-| player_points_rebounds_assists | ridge | 449 | 5.803 | 5.987 | -3.074 |
-| player_rebounds | baseline_last10 | 449 | 1.895 | 1.911 | -0.859 |
-| player_rebounds | baseline_median10 | 449 | 1.878 | 1.911 | -1.775 |
-| player_rebounds | blend | 341 | 1.828 | 1.952 | -6.352 |
-| player_rebounds | blend_mean | 341 | 1.866 | 1.952 | -4.390 |
-| player_rebounds | boosting | 449 | 1.791 | 1.911 | -6.278 |
-| player_rebounds | boosting_mean | 449 | 1.818 | 1.911 | -4.909 |
-| player_rebounds | poisson_median | 341 | 1.821 | 1.952 | -6.683 |
-| player_rebounds | ridge | 449 | 1.820 | 1.911 | -4.801 |
-| player_rebounds_assists | baseline_last10 | 449 | 2.534 | 2.570 | -1.398 |
-| player_rebounds_assists | blend_mean | 341 | 2.473 | 2.614 | -5.389 |
-| player_rebounds_assists | boosting_mean | 449 | 2.432 | 2.570 | -5.385 |
-| player_rebounds_assists | ridge | 449 | 2.423 | 2.570 | -5.710 |
-| player_steals | baseline_last10 | 449 | 0.698 | 0.703 | -0.684 |
-| player_steals | baseline_median10 | 449 | 0.651 | 0.703 | -7.279 |
-| player_steals | blend | 341 | 0.616 | 0.707 | -12.877 |
-| player_steals | blend_mean | 341 | 0.699 | 0.707 | -1.133 |
-| player_steals | boosting | 449 | 0.710 | 0.703 | 1.122 |
-| player_steals | boosting_mean | 449 | 0.698 | 0.703 | -0.607 |
-| player_steals | poisson_median | 341 | 0.616 | 0.707 | -12.877 |
-| player_steals | ridge | 449 | 0.690 | 0.703 | -1.777 |
-| player_threes | baseline_last10 | 449 | 0.866 | 0.866 | -0.058 |
-| player_threes | baseline_median10 | 449 | 0.844 | 0.866 | -2.570 |
-| player_threes | blend | 341 | 0.821 | 0.871 | -5.739 |
-| player_threes | blend_mean | 341 | 0.872 | 0.871 | 0.100 |
-| player_threes | boosting | 449 | 0.845 | 0.866 | -2.440 |
-| player_threes | boosting_mean | 449 | 0.884 | 0.866 | 1.985 |
-| player_threes | poisson_median | 341 | 0.821 | 0.871 | -5.739 |
-| player_threes | ridge | 449 | 0.872 | 0.866 | 0.634 |
-| player_turnovers | baseline_last10 | 449 | 0.932 | 0.938 | -0.564 |
-| player_turnovers | baseline_median10 | 449 | 0.896 | 0.938 | -4.397 |
-| player_turnovers | blend | 341 | 0.830 | 0.913 | -9.086 |
-| player_turnovers | blend_mean | 341 | 0.857 | 0.913 | -6.143 |
-| player_turnovers | boosting | 449 | 0.844 | 0.938 | -10.025 |
-| player_turnovers | boosting_mean | 449 | 0.883 | 0.938 | -5.810 |
-| player_turnovers | poisson_median | 341 | 0.830 | 0.913 | -9.086 |
-| player_turnovers | ridge | 449 | 0.878 | 0.938 | -6.328 |
+| player_assists | baseline_last10 | 996 | 1.275 | 1.284 | -0.662 |
+| player_assists | baseline_median10 | 996 | 1.282 | 1.284 | -0.126 |
+| player_assists | blend | 888 | 1.194 | 1.265 | -5.613 |
+| player_assists | blend_mean | 888 | 1.223 | 1.265 | -3.297 |
+| player_assists | boosting | 996 | 1.238 | 1.284 | -3.576 |
+| player_assists | boosting_mean | 996 | 1.253 | 1.284 | -2.374 |
+| player_assists | poisson_median | 888 | 1.194 | 1.265 | -5.613 |
+| player_assists | ridge | 996 | 1.246 | 1.284 | -2.910 |
+| player_blocks | baseline_last10 | 996 | 0.470 | 0.470 | -0.018 |
+| player_blocks | baseline_median10 | 996 | 0.380 | 0.470 | -19.181 |
+| player_blocks | blend | 888 | 0.361 | 0.475 | -23.895 |
+| player_blocks | blend_mean | 888 | 0.473 | 0.475 | -0.339 |
+| player_blocks | boosting | 996 | 0.425 | 0.470 | -9.559 |
+| player_blocks | boosting_mean | 996 | 0.477 | 0.470 | 1.661 |
+| player_blocks | poisson_median | 888 | 0.361 | 0.475 | -23.895 |
+| player_blocks | ridge | 996 | 0.472 | 0.470 | 0.448 |
+| player_fantasy_draftkings | baseline_last10 | 996 | 7.437 | 7.472 | -0.467 |
+| player_fantasy_draftkings | blend_mean | 888 | 7.285 | 7.540 | -3.371 |
+| player_fantasy_draftkings | boosting_mean | 996 | 7.226 | 7.472 | -3.289 |
+| player_fantasy_draftkings | ridge | 996 | 7.234 | 7.472 | -3.188 |
+| player_fantasy_fanduel | baseline_last10 | 996 | 7.476 | 7.510 | -0.460 |
+| player_fantasy_fanduel | blend_mean | 888 | 7.330 | 7.595 | -3.485 |
+| player_fantasy_fanduel | boosting_mean | 996 | 7.265 | 7.510 | -3.261 |
+| player_fantasy_fanduel | ridge | 996 | 7.261 | 7.510 | -3.318 |
+| player_points | baseline_last10 | 996 | 4.466 | 4.467 | -0.021 |
+| player_points | baseline_median10 | 996 | 4.525 | 4.467 | 1.299 |
+| player_points | blend | 888 | 4.318 | 4.462 | -3.242 |
+| player_points | blend_mean | 888 | 4.339 | 4.462 | -2.761 |
+| player_points | boosting | 996 | 4.342 | 4.467 | -2.806 |
+| player_points | boosting_mean | 996 | 4.360 | 4.467 | -2.404 |
+| player_points | poisson_median | 888 | 4.297 | 4.462 | -3.697 |
+| player_points | ridge | 996 | 4.369 | 4.467 | -2.196 |
+| player_points_assists | baseline_last10 | 996 | 4.899 | 4.915 | -0.323 |
+| player_points_assists | blend_mean | 888 | 4.724 | 4.900 | -3.587 |
+| player_points_assists | boosting_mean | 996 | 4.753 | 4.915 | -3.291 |
+| player_points_assists | ridge | 996 | 4.764 | 4.915 | -3.055 |
+| player_points_rebounds | baseline_last10 | 996 | 5.424 | 5.442 | -0.336 |
+| player_points_rebounds | blend_mean | 888 | 5.335 | 5.470 | -2.467 |
+| player_points_rebounds | boosting_mean | 996 | 5.322 | 5.442 | -2.193 |
+| player_points_rebounds | ridge | 996 | 5.319 | 5.442 | -2.263 |
+| player_points_rebounds_assists | baseline_last10 | 996 | 5.904 | 5.931 | -0.458 |
+| player_points_rebounds_assists | blend_mean | 888 | 5.777 | 5.963 | -3.115 |
+| player_points_rebounds_assists | boosting_mean | 996 | 5.751 | 5.931 | -3.039 |
+| player_points_rebounds_assists | ridge | 996 | 5.752 | 5.931 | -3.017 |
+| player_rebounds | baseline_last10 | 996 | 1.859 | 1.866 | -0.396 |
+| player_rebounds | baseline_median10 | 996 | 1.837 | 1.866 | -1.536 |
+| player_rebounds | blend | 888 | 1.773 | 1.876 | -5.498 |
+| player_rebounds | blend_mean | 888 | 1.814 | 1.876 | -3.292 |
+| player_rebounds | boosting | 996 | 1.785 | 1.866 | -4.318 |
+| player_rebounds | boosting_mean | 996 | 1.799 | 1.866 | -3.575 |
+| player_rebounds | poisson_median | 888 | 1.770 | 1.876 | -5.630 |
+| player_rebounds | ridge | 996 | 1.806 | 1.866 | -3.228 |
+| player_rebounds_assists | baseline_last10 | 996 | 2.524 | 2.540 | -0.638 |
+| player_rebounds_assists | blend_mean | 888 | 2.452 | 2.553 | -3.958 |
+| player_rebounds_assists | boosting_mean | 996 | 2.437 | 2.540 | -4.047 |
+| player_rebounds_assists | ridge | 996 | 2.436 | 2.540 | -4.099 |
+| player_steals | baseline_last10 | 996 | 0.694 | 0.696 | -0.311 |
+| player_steals | baseline_median10 | 996 | 0.648 | 0.696 | -6.900 |
+| player_steals | blend | 888 | 0.618 | 0.697 | -11.297 |
+| player_steals | blend_mean | 888 | 0.683 | 0.697 | -1.962 |
+| player_steals | boosting | 996 | 0.734 | 0.696 | 5.431 |
+| player_steals | boosting_mean | 996 | 0.685 | 0.696 | -1.564 |
+| player_steals | poisson_median | 888 | 0.618 | 0.697 | -11.297 |
+| player_steals | ridge | 996 | 0.680 | 0.696 | -2.303 |
+| player_threes | baseline_last10 | 996 | 0.863 | 0.863 | -0.026 |
+| player_threes | baseline_median10 | 996 | 0.834 | 0.863 | -3.375 |
+| player_threes | blend | 888 | 0.797 | 0.865 | -7.822 |
+| player_threes | blend_mean | 888 | 0.853 | 0.865 | -1.374 |
+| player_threes | boosting | 996 | 0.826 | 0.863 | -4.365 |
+| player_threes | boosting_mean | 996 | 0.858 | 0.863 | -0.680 |
+| player_threes | poisson_median | 888 | 0.797 | 0.865 | -7.822 |
+| player_threes | ridge | 996 | 0.856 | 0.863 | -0.836 |
+| player_turnovers | baseline_last10 | 996 | 0.912 | 0.914 | -0.261 |
+| player_turnovers | baseline_median10 | 996 | 0.885 | 0.914 | -3.256 |
+| player_turnovers | blend | 888 | 0.815 | 0.902 | -9.604 |
+| player_turnovers | blend_mean | 888 | 0.849 | 0.902 | -5.912 |
+| player_turnovers | boosting | 996 | 0.828 | 0.914 | -9.399 |
+| player_turnovers | boosting_mean | 996 | 0.861 | 0.914 | -5.810 |
+| player_turnovers | poisson_median | 888 | 0.815 | 0.902 | -9.604 |
+| player_turnovers | ridge | 996 | 0.860 | 0.914 | -5.987 |
 
 ### Player markets against the line
 
 | market_key | model | predictions | mae | line_mae | baseline_mae | sides_taken | side_hit_rate |
 |---|---|---|---|---|---|---|---|
-| player_points | baseline_last10 | 268 | 5.175 | 5.091 | 5.179 | 262 | 0.538 |
-| player_points | baseline_median10 | 268 | 5.129 | 5.091 | 5.179 | 251 | 0.538 |
-| player_points | blend | 201 | 5.024 | 5.067 | 5.176 | 201 | 0.517 |
-| player_points | blend_mean | 201 | 5.043 | 5.067 | 5.176 | 201 | 0.557 |
-| player_points | boosting | 268 | 5.094 | 5.091 | 5.179 | 267 | 0.532 |
-| player_points | boosting_mean | 268 | 5.095 | 5.091 | 5.179 | 267 | 0.528 |
-| player_points | poisson_median | 201 | 4.970 | 5.067 | 5.176 | 200 | 0.565 |
-| player_points | ridge | 268 | 5.060 | 5.091 | 5.179 | 267 | 0.562 |
+| player_points | baseline_last10 | 577 | 5.211 | 5.062 | 5.213 | 567 | 0.529 |
+| player_points | baseline_median10 | 577 | 5.319 | 5.062 | 5.213 | 531 | 0.533 |
+| player_points | blend | 510 | 5.101 | 5.048 | 5.216 | 510 | 0.522 |
+| player_points | blend_mean | 510 | 5.094 | 5.048 | 5.216 | 510 | 0.549 |
+| player_points | boosting | 577 | 5.120 | 5.062 | 5.213 | 576 | 0.536 |
+| player_points | boosting_mean | 577 | 5.097 | 5.062 | 5.213 | 576 | 0.540 |
+| player_points | poisson_median | 510 | 5.025 | 5.048 | 5.216 | 506 | 0.565 |
+| player_points | ridge | 577 | 5.116 | 5.062 | 5.213 | 576 | 0.549 |
 
 ### Points by minutes group
 
 | minutes_group | model | predictions | mae | baseline_mae |
 |---|---|---|---|---|
-| under 15 | baseline_last10 | 126 | 3.110 | 3.087 |
-| under 15 | baseline_median10 | 126 | 3.198 | 3.087 |
-| under 15 | blend | 96 | 3.094 | 3.008 |
-| under 15 | blend_mean | 96 | 3.090 | 3.008 |
-| under 15 | boosting | 126 | 3.175 | 3.087 |
-| under 15 | boosting_mean | 126 | 3.211 | 3.087 |
-| under 15 | poisson_median | 96 | 3.135 | 3.008 |
-| under 15 | ridge | 126 | 3.231 | 3.087 |
-| 15 to 25 | baseline_last10 | 143 | 4.206 | 4.231 |
-| 15 to 25 | baseline_median10 | 143 | 4.140 | 4.231 |
-| 15 to 25 | blend | 107 | 4.170 | 4.345 |
-| 15 to 25 | blend_mean | 107 | 4.245 | 4.345 |
-| 15 to 25 | boosting | 143 | 4.085 | 4.231 |
-| 15 to 25 | boosting_mean | 143 | 4.145 | 4.231 |
-| 15 to 25 | poisson_median | 107 | 4.187 | 4.345 |
-| 15 to 25 | ridge | 143 | 4.176 | 4.231 |
-| 25 to 32 | baseline_last10 | 112 | 5.073 | 5.075 |
-| 25 to 32 | baseline_median10 | 112 | 4.982 | 5.075 |
-| 25 to 32 | blend | 86 | 4.985 | 5.253 |
-| 25 to 32 | blend_mean | 86 | 4.954 | 5.253 |
-| 25 to 32 | boosting | 112 | 4.878 | 5.075 |
-| 25 to 32 | boosting_mean | 112 | 4.786 | 5.075 |
-| 25 to 32 | poisson_median | 86 | 4.802 | 5.253 |
-| 25 to 32 | ridge | 112 | 4.834 | 5.075 |
-| 32 and up | baseline_last10 | 68 | 6.531 | 6.531 |
-| 32 and up | baseline_median10 | 68 | 6.434 | 6.531 |
-| 32 and up | blend | 52 | 6.041 | 6.046 |
-| 32 and up | blend_mean | 52 | 6.134 | 6.046 |
-| 32 and up | boosting | 68 | 6.624 | 6.531 |
-| 32 and up | boosting_mean | 68 | 6.727 | 6.531 |
-| 32 and up | poisson_median | 52 | 6.269 | 6.046 |
-| 32 and up | ridge | 68 | 6.451 | 6.531 |
+| under 15 | baseline_last10 | 277 | 3.153 | 3.143 |
+| under 15 | baseline_median10 | 277 | 3.240 | 3.143 |
+| under 15 | blend | 247 | 3.001 | 3.119 |
+| under 15 | blend_mean | 247 | 3.016 | 3.119 |
+| under 15 | boosting | 277 | 3.045 | 3.143 |
+| under 15 | boosting_mean | 277 | 3.073 | 3.143 |
+| under 15 | poisson_median | 247 | 3.024 | 3.119 |
+| under 15 | ridge | 277 | 3.096 | 3.143 |
+| 15 to 25 | baseline_last10 | 319 | 4.299 | 4.310 |
+| 15 to 25 | baseline_median10 | 319 | 4.298 | 4.310 |
+| 15 to 25 | blend | 283 | 4.242 | 4.363 |
+| 15 to 25 | blend_mean | 283 | 4.310 | 4.363 |
+| 15 to 25 | boosting | 319 | 4.193 | 4.310 |
+| 15 to 25 | boosting_mean | 319 | 4.261 | 4.310 |
+| 15 to 25 | poisson_median | 283 | 4.233 | 4.363 |
+| 15 to 25 | ridge | 319 | 4.281 | 4.310 |
+| 25 to 32 | baseline_last10 | 237 | 4.842 | 4.843 |
+| 25 to 32 | baseline_median10 | 237 | 4.833 | 4.843 |
+| 25 to 32 | blend | 211 | 4.602 | 4.887 |
+| 25 to 32 | blend_mean | 211 | 4.608 | 4.887 |
+| 25 to 32 | boosting | 237 | 4.601 | 4.843 |
+| 25 to 32 | boosting_mean | 237 | 4.556 | 4.843 |
+| 25 to 32 | poisson_median | 211 | 4.498 | 4.887 |
+| 25 to 32 | ridge | 237 | 4.598 | 4.843 |
+| 32 and up | baseline_last10 | 163 | 6.479 | 6.479 |
+| 32 and up | baseline_median10 | 163 | 6.706 | 6.479 |
+| 32 and up | blend | 147 | 6.267 | 6.301 |
+| 32 and up | blend_mean | 147 | 6.232 | 6.301 |
+| 32 and up | boosting | 163 | 6.460 | 6.479 |
+| 32 and up | boosting_mean | 163 | 6.454 | 6.479 |
+| 32 and up | poisson_median | 147 | 6.272 | 6.301 |
+| 32 and up | ridge | 163 | 6.372 | 6.479 |
 
 ### Game total and margin against the baseline
 
 | market_key | model | predictions | mae | baseline_mae | difference_pct |
 |---|---|---|---|---|---|
-| spreads | baseline_last10 | 24 | 16.181 | 16.181 | 0.000 |
-| spreads | blend | 19 | 17.134 | 16.905 | 1.355 |
-| spreads | boosting_mean | 24 | 16.966 | 16.181 | 4.850 |
-| spreads | ridge | 24 | 16.714 | 16.181 | 3.293 |
-| totals | baseline_last10 | 24 | 17.071 | 17.071 | 0.000 |
-| totals | blend | 19 | 17.446 | 18.126 | -3.754 |
-| totals | boosting_mean | 24 | 18.210 | 17.071 | 6.672 |
-| totals | ridge | 24 | 16.969 | 17.071 | -0.594 |
+| spreads | baseline_last10 | 45 | 13.213 | 13.213 | 0.000 |
+| spreads | blend | 40 | 13.161 | 13.186 | -0.193 |
+| spreads | boosting_mean | 45 | 13.429 | 13.213 | 1.631 |
+| spreads | ridge | 45 | 13.441 | 13.213 | 1.725 |
+| totals | baseline_last10 | 45 | 15.511 | 15.511 | 0.000 |
+| totals | blend | 40 | 13.952 | 15.817 | -11.793 |
+| totals | boosting_mean | 45 | 14.891 | 15.511 | -3.999 |
+| totals | ridge | 45 | 14.095 | 15.511 | -9.129 |
 
 ### Game total and margin against the line
 
 | market_key | model | predictions | mae | line_mae | baseline_mae | sides_taken | side_hit_rate | exchange_games | exchange_mae |
 |---|---|---|---|---|---|---|---|---|---|
-| spreads | baseline_last10 | 24 | 16.181 | 16.438 | 16.181 | 23 | 0.565 | 0 |  |
-| spreads | blend | 19 | 17.134 | 17.447 | 16.905 | 19 | 0.632 | 0 |  |
-| spreads | boosting_mean | 24 | 16.966 | 16.438 | 16.181 | 24 | 0.583 | 0 |  |
-| spreads | ridge | 24 | 16.714 | 16.438 | 16.181 | 24 | 0.542 | 0 |  |
-| totals | baseline_last10 | 24 | 17.071 | 16.354 | 17.071 | 23 | 0.391 | 0 |  |
-| totals | blend | 19 | 17.446 | 15.921 | 18.126 | 19 | 0.368 | 0 |  |
-| totals | boosting_mean | 24 | 18.210 | 16.354 | 17.071 | 24 | 0.375 | 0 |  |
-| totals | ridge | 24 | 16.969 | 16.354 | 17.071 | 24 | 0.458 | 0 |  |
+| spreads | baseline_last10 | 45 | 13.213 | 13.400 | 13.213 | 43 | 0.605 | 21 | 9.929 |
+| spreads | blend | 40 | 13.161 | 13.500 | 13.186 | 39 | 0.641 | 21 | 9.929 |
+| spreads | boosting_mean | 45 | 13.429 | 13.400 | 13.213 | 44 | 0.614 | 21 | 9.929 |
+| spreads | ridge | 45 | 13.441 | 13.400 | 13.213 | 44 | 0.591 | 21 | 9.929 |
+| totals | baseline_last10 | 45 | 15.511 | 13.822 | 15.511 | 42 | 0.452 | 21 | 11.024 |
+| totals | blend | 40 | 13.952 | 13.300 | 15.818 | 38 | 0.500 | 21 | 11.024 |
+| totals | boosting_mean | 45 | 14.891 | 13.822 | 15.511 | 43 | 0.465 | 21 | 11.024 |
+| totals | ridge | 45 | 14.095 | 13.822 | 15.511 | 43 | 0.512 | 21 | 11.024 |
 
 ### Home win probability
 
 | games_covered | source | games | brier | log_loss |
 |---|---|---|---|---|
-| all | baseline_last10 | 24 | 0.233 | 0.658 |
-| all | blend | 19 | 0.248 | 0.688 |
-| all | logistic | 24 | 0.255 | 0.702 |
-| games with a moneyline | baseline_last10 | 24 | 0.233 | 0.658 |
-| games with a moneyline | blend | 19 | 0.248 | 0.688 |
-| games with a moneyline | logistic | 24 | 0.255 | 0.702 |
-| games with a moneyline | sportsbooks | 24 | 0.212 | 0.610 |
-| games with a moneyline | prediction_markets | 24 | 0.213 | 0.611 |
+| all | baseline_last10 | 45 | 0.221 | 0.632 |
+| all | blend | 40 | 0.232 | 0.657 |
+| all | logistic | 45 | 0.238 | 0.670 |
+| games with a moneyline | baseline_last10 | 45 | 0.221 | 0.632 |
+| games with a moneyline | blend | 40 | 0.232 | 0.657 |
+| games with a moneyline | logistic | 45 | 0.238 | 0.670 |
+| games with a moneyline | sportsbooks | 45 | 0.219 | 0.635 |
+| games with a moneyline | prediction_markets | 45 | 0.219 | 0.637 |
