@@ -139,6 +139,9 @@ def test_team_line_table_scores_the_prediction_markets_where_they_have_a_number(
     assert row["line_mae"] == pytest.approx(10 / 3)
     assert row["exchange_games"] == 2
     assert row["exchange_mae"] == pytest.approx(2.0)
+    # On those two games only: the model misses by 3 and 7, the books by 5 and 5.
+    assert row["mae_same_games"] == pytest.approx(5.0)
+    assert row["line_mae_same_games"] == pytest.approx(5.0)
 
 
 def test_player_line_table_has_no_prediction_market_columns():

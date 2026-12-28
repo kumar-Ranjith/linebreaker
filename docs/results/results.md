@@ -182,16 +182,16 @@ Teams:
 
 ### Game total and margin against the line
 
-| market_key | model | predictions | mae | line_mae | baseline_mae | sides_taken | side_hit_rate | exchange_games | exchange_mae |
-|---|---|---|---|---|---|---|---|---|---|
-| spreads | baseline_last10 | 40 | 13.166 | 13.412 | 13.166 | 39 | 0.590 | 0 |  |
-| spreads | blend | 40 | 13.543 | 13.412 | 13.166 | 40 | 0.550 | 0 |  |
-| spreads | boosting_mean | 40 | 13.791 | 13.412 | 13.166 | 40 | 0.550 | 0 |  |
-| spreads | ridge | 40 | 13.582 | 13.412 | 13.166 | 40 | 0.525 | 0 |  |
-| totals | baseline_last10 | 40 | 15.567 | 15.550 | 15.567 | 39 | 0.487 | 0 |  |
-| totals | blend | 40 | 15.452 | 15.550 | 15.567 | 40 | 0.575 | 0 |  |
-| totals | boosting_mean | 40 | 15.142 | 15.550 | 15.568 | 40 | 0.575 | 0 |  |
-| totals | ridge | 40 | 15.811 | 15.550 | 15.568 | 40 | 0.475 | 0 |  |
+| market_key | model | predictions | mae | line_mae | baseline_mae | sides_taken | side_hit_rate | exchange_games | exchange_mae | mae_same_games | line_mae_same_games |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| spreads | baseline_last10 | 40 | 13.166 | 13.412 | 13.166 | 39 | 0.590 | 0 |  |  |  |
+| spreads | blend | 40 | 13.543 | 13.412 | 13.166 | 40 | 0.550 | 0 |  |  |  |
+| spreads | boosting_mean | 40 | 13.791 | 13.412 | 13.166 | 40 | 0.550 | 0 |  |  |  |
+| spreads | ridge | 40 | 13.582 | 13.412 | 13.166 | 40 | 0.525 | 0 |  |  |  |
+| totals | baseline_last10 | 40 | 15.567 | 15.550 | 15.567 | 39 | 0.487 | 0 |  |  |  |
+| totals | blend | 40 | 15.452 | 15.550 | 15.567 | 40 | 0.575 | 0 |  |  |  |
+| totals | boosting_mean | 40 | 15.142 | 15.550 | 15.568 | 40 | 0.575 | 0 |  |  |  |
+| totals | ridge | 40 | 15.811 | 15.550 | 15.568 | 40 | 0.475 | 0 |  |  |  |
 
 ### Home win probability
 
@@ -366,16 +366,16 @@ Teams:
 
 ### Game total and margin against the line
 
-| market_key | model | predictions | mae | line_mae | baseline_mae | sides_taken | side_hit_rate | exchange_games | exchange_mae |
-|---|---|---|---|---|---|---|---|---|---|
-| spreads | baseline_last10 | 45 | 13.213 | 13.400 | 13.213 | 43 | 0.605 | 21 | 9.929 |
-| spreads | blend | 40 | 13.161 | 13.500 | 13.186 | 39 | 0.641 | 21 | 9.929 |
-| spreads | boosting_mean | 45 | 13.429 | 13.400 | 13.213 | 44 | 0.614 | 21 | 9.929 |
-| spreads | ridge | 45 | 13.441 | 13.400 | 13.213 | 44 | 0.591 | 21 | 9.929 |
-| totals | baseline_last10 | 45 | 15.511 | 13.822 | 15.511 | 42 | 0.452 | 21 | 11.024 |
-| totals | blend | 40 | 13.952 | 13.300 | 15.818 | 38 | 0.500 | 21 | 11.024 |
-| totals | boosting_mean | 45 | 14.891 | 13.822 | 15.511 | 43 | 0.465 | 21 | 11.024 |
-| totals | ridge | 45 | 14.095 | 13.822 | 15.511 | 43 | 0.512 | 21 | 11.024 |
+| market_key | model | predictions | mae | line_mae | baseline_mae | sides_taken | side_hit_rate | exchange_games | exchange_mae | mae_same_games | line_mae_same_games |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| spreads | baseline_last10 | 45 | 13.213 | 13.400 | 13.213 | 43 | 0.605 | 21 | 9.929 | 9.821 | 9.929 |
+| spreads | blend | 40 | 13.161 | 13.500 | 13.186 | 39 | 0.641 | 21 | 9.929 | 9.566 | 9.929 |
+| spreads | boosting_mean | 45 | 13.429 | 13.400 | 13.213 | 44 | 0.614 | 21 | 9.929 | 9.386 | 9.929 |
+| spreads | ridge | 45 | 13.441 | 13.400 | 13.213 | 44 | 0.591 | 21 | 9.929 | 9.701 | 9.929 |
+| totals | baseline_last10 | 45 | 15.511 | 13.822 | 15.511 | 42 | 0.452 | 21 | 11.024 | 13.729 | 10.929 |
+| totals | blend | 40 | 13.952 | 13.300 | 15.818 | 38 | 0.500 | 21 | 11.024 | 10.791 | 10.929 |
+| totals | boosting_mean | 45 | 14.891 | 13.822 | 15.511 | 43 | 0.465 | 21 | 11.024 | 11.098 | 10.929 |
+| totals | ridge | 45 | 14.095 | 13.822 | 15.511 | 43 | 0.512 | 21 | 11.024 | 10.810 | 10.929 |
 
 ### Home win probability
 
