@@ -35,6 +35,31 @@ small Cloudflare Worker starts each run on time, and two small workflows
 open an issue if a run fails or never starts. The picture is drawn by
 `scripts/architecture_chart.py`.
 
+## Results so far
+
+Backtest on four seasons, mean absolute error (lower is better). Each
+prediction comes from a model trained only on earlier games.
+
+| Market | Last-10 average | Last-10 median | Blend |
+|---|---|---|---|
+| Points | 4.670 | 4.720 | 4.439 |
+| Rebounds | 1.934 | 1.946 | 1.836 |
+| Assists | 1.364 | 1.355 | 1.281 |
+| Threes | 0.894 | 0.868 | 0.823 |
+| Steals | 0.717 | 0.675 | 0.637 |
+| Blocks | 0.516 | 0.442 | 0.419 |
+| Turnovers | 0.903 | 0.878 | 0.819 |
+| Game total | 15.84 | | 15.03 |
+| Home margin | 11.78 | | 11.27 |
+| Home win chance (Brier score) | 0.226 | | 0.210 |
+
+Against the sportsbooks the sample is still small. On the 484 backtest
+player games with a saved points line, the line misses by 4.84, the blend
+by 4.92 and the last-10 average by 5.14. On 40 games with a moneyline the
+books score 0.211 (Brier), the blend 0.226. Live predictions, saved before
+tip-off since 2026-12-21, are reported apart. Every table, the live numbers
+and the charts are in [`docs/results/results.md`](docs/results/results.md).
+
 ## What this is not
 
 It is not a betting tool. There is no prediction page, no picks, no betting
@@ -150,10 +175,48 @@ python3.11 -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev,spark,warehouse,models]"   # Spark needs Java 17
 pre-commit install
-cp .env.example .env    # then add your own Odds API key
+cp .env.example .env    # then add your own keys
 pytest
 (cd scheduler && node --test)    # tests for the scheduler Worker, needs Node
 ```
+
+The tests need no keys and no data: they run on small made-up files.
+
+## Running the pipeline
+
+The nightly workflow runs the steps below in this order. To run them
+yourself you need your own keys in `.env`: The Odds API, balldontlie (a paid
+tier for player stats) and an S3-compatible bucket for the Silver tables
+(the project uses Cloudflare R2).
+
+```bash
+# 1. Collect: raw files, saved unchanged
+python -m ingest.bdl_stats_pull --out raw/bdl --days-back 3
+python -m ingest.bdl_schedule_pull --out raw/bdl --days-ahead 3
+python -m ingest.bdl_injuries_pull --out raw/bdl
+python -m ingest.odds_pull --out raw/odds --window-hours 10 --trigger-minutes 60
+
+# 2. Clean: raw files to Silver Iceberg tables, then the checks
+python -m transform.spark.game --raw raw/bdl
+python -m transform.spark.player_game --raw raw/bdl
+python -m transform.spark.team_game
+python -m transform.spark.injuries --raw raw/bdl --days-back 5
+python -m transform.spark.odds_lines --raw raw/odds --days-back 5
+python -m transform.spark.odds_names
+python -m transform.spark.checks
+
+# 3. Warehouse: star schema, features and scores in one DuckDB file
+WAREHOUSE_PATH=warehouse/linebreaker.duckdb python scripts/run_dbt.py build
+
+# 4. Models: backtests, tonight's predictions, the results report
+python -m models.run_backtest --warehouse warehouse/linebreaker.duckdb --out r2
+python -m models.run_team_backtest --warehouse warehouse/linebreaker.duckdb --out r2
+python -m models.predict_live --warehouse warehouse/linebreaker.duckdb --out r2
+python -m models.run_results --warehouse warehouse/linebreaker.duckdb --out docs/results
+```
+
+Saved predictions are scored by the next warehouse build, so run step 3
+again before the results report.
 
 ## Folders
 
@@ -167,6 +230,22 @@ scripts/           one-off and reporting scripts
 tests/             pytest
 docs/              decisions log, diagrams, result charts
 ```
+
+## Limits
+
+- Lines are saved for game markets and player points only. The other six
+  player stats, the combos and fantasy points are scored against the
+  baselines and the actual result, with no sportsbook comparison.
+- A saved line is a pregame snapshot, not the closing line, which is a
+  harder target.
+- Lines have only been saved since late December 2026, so every comparison
+  with the sportsbooks and the prediction markets rests on a small sample.
+- Team possessions are estimated from box score totals; the stats source
+  has no possessions field.
+- Fantasy point predictions leave out the DraftKings double-double and
+  triple-double bonus, so they run about 0.1 points low.
+- Injury information for upcoming games comes from the pregame injury
+  report as it stood when the snapshot was saved.
 
 ## Data and credit
 
