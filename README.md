@@ -138,7 +138,8 @@ sportsbooks, plus the same three game markets from the prediction markets
 Kalshi and Polymarket where they list them. Every other stat will be scored against the baseline and the
 actual result, with no sportsbook comparison. A saved line is a snapshot from
 before tip-off: 30 to 60 minutes before the first game of a slate and up to
-five hours before later games. It is not the closing line.
+ten hours before later games (about two hours for a typical game). It is
+not the closing line.
 
 ## Setup
 
