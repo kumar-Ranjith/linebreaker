@@ -166,6 +166,23 @@ def test_win_chances_are_scored_on_all_games_and_again_where_a_moneyline_exists(
     assert table.loc[(with_line, "prediction_markets"), "brier"] == pytest.approx(0.16)
 
 
+def test_models_and_books_are_scored_on_the_games_every_model_forecast():
+    # Two games with a moneyline. A second model, added later, only has the
+    # second game, so the moneyline rows must all use that game alone.
+    rows = team_rows()
+    rows["line_value"] = [0.7, 0.3]
+    late = rows[rows["game_id"] == 2].assign(model="blend", predicted_value=0.1)
+    table = results.win_probability(pd.concat([rows, late])).set_index(["games_covered", "source"])
+    with_line = "games with a moneyline"
+    assert table.loc[(with_line, "logistic"), "games"] == 1
+    assert table.loc[(with_line, "blend"), "games"] == 1
+    assert table.loc[(with_line, "sportsbooks"), "games"] == 1
+    assert table.loc[(with_line, "logistic"), "brier"] == pytest.approx(0.16)
+    assert table.loc[(with_line, "sportsbooks"), "brier"] == pytest.approx(0.09)
+    # Every game still counts in the rows for all games.
+    assert table.loc[("all", "logistic"), "games"] == 2
+
+
 def test_empty_tables_do_not_break_the_report_pieces(tmp_path):
     empty_players = player_rows().iloc[0:0]
     assert results.error_against_baseline(empty_players).empty

@@ -2657,9 +2657,9 @@
    "prediction_mode": "live",
    "games_covered": "games with a moneyline",
    "source": "baseline_last10",
-   "games": 45,
-   "brier": 0.2209,
-   "log_loss": 0.6321
+   "games": 40,
+   "brier": 0.2188,
+   "log_loss": 0.6275
   },
   {
    "prediction_mode": "live",
@@ -2673,25 +2673,25 @@
    "prediction_mode": "live",
    "games_covered": "games with a moneyline",
    "source": "logistic",
-   "games": 45,
-   "brier": 0.238,
-   "log_loss": 0.6702
+   "games": 40,
+   "brier": 0.2368,
+   "log_loss": 0.668
   },
   {
    "prediction_mode": "live",
    "games_covered": "games with a moneyline",
    "source": "sportsbooks",
-   "games": 45,
-   "brier": 0.2189,
-   "log_loss": 0.6351
+   "games": 40,
+   "brier": 0.226,
+   "log_loss": 0.6518
   },
   {
    "prediction_mode": "live",
    "games_covered": "games with a moneyline",
    "source": "prediction_markets",
-   "games": 45,
-   "brier": 0.2195,
-   "log_loss": 0.6372
+   "games": 40,
+   "brier": 0.227,
+   "log_loss": 0.6552
   }
  ],
  "win_probability_calibration": {
