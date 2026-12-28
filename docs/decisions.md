@@ -1240,6 +1240,7 @@ Likely reasons it is weak: three position groups are coarse, the listed
 position is a single label per player, and the opponent's overall
 defensive rating is already a feature. Finer matchup data (who guards
 whom) is not in the source.
+
 ### 2026-12-28: The lines window goes from 5 hours to 10
 Decided by the owner. A paid lines run now takes every game that tips in
 the next 10 hours, not 5. The trigger is unchanged: a run only spends
