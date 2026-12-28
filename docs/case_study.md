@@ -150,7 +150,7 @@ everything on the blend's games:
 | Player points where a line was saved | 510 player games | 5.10 | 5.22 | 5.05 |
 | Game total | 40 games | 13.95 | 15.82 | 13.30 |
 | Home margin | 40 games | 13.16 | 13.19 | 13.50 |
-| Home win chance, Brier score | 40 games | 0.232 | 0.221 | 0.219 |
+| Home win chance, Brier score | 40 games | 0.232 | 0.219 | 0.226 |
 
 Read row by row: on points the blend beats the baseline and is just behind
 the line. On the total it beats the baseline and is behind the books. On
