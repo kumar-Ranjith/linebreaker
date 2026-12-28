@@ -34,23 +34,27 @@ Everything runs in the cloud on a schedule, with no laptop involved.
 | Clean | PySpark, Apache Iceberg | Turns raw JSON into typed tables with one row per key, stored in private object storage. Reruns add no rows |
 | Model the data | dbt, DuckDB | Builds a star schema, the model features and the scores. 201 tests run every night |
 | Predict | scikit-learn | Ridge regression, gradient boosting, a count model and a blend of them, for seven player stats, four combos, fantasy points and three team markets |
-| Score | dbt | The next night's build compares each saved prediction with the result, the baselines and the line |
-| Keep it running | Cloudflare Worker, GitHub issues | The Worker starts each run on time. A failed or missing run opens an issue |
+| Score | dbt | The next night's build compares each saved prediction with the result, the baselines and the line. A test fails the build if any live prediction's timestamp is not before that game's tip-off |
+| Keep it running | Cloudflare Worker, GitHub issues | GitHub's own scheduler made 1 of about 15 planned starts on its first evening and a game's lines were missed, so a small Worker now starts each run on time. A failed or missing run opens an issue |
 
-The data: four seasons, about 4,450 games and 153,000 player rows.
+The data: four seasons, about 4,450 games and 153,000 player rows. Stats
+come from one small paid subscription; lines come from a free plan.
 
 ## One schema decision: line facts are keyed by market
 
 Sportsbooks offer many markets (points, rebounds, totals, spreads and so
-on), and the set I could afford to collect changed twice during the build.
+on), and the set I collected changed twice during the build. A one-week
+trial of a paid odds feed covered most player markets; I did not keep it,
+so lines now come from a free plan with game markets and player points
+only. Then the prediction markets Kalshi and Polymarket were added.
 A table per market, or a column per market, would have meant new tables and
 new pipeline code each time.
 
 So the two line facts carry a `market_key` that points at a small
 `dim_market` table. Adding a market is one new row there and one key in the
-pull settings. When Kalshi and Polymarket were added as a second kind of
-source, and later their spreads and totals, no table changed shape: they
-are rows in `dim_book` and more rows in the same facts.
+pull settings. Through both changes, and again when the prediction
+markets' spreads and totals were added, no table changed shape: they are
+rows in `dim_book` and more rows in the same facts.
 
 The cost is that a line fact cannot be read without knowing which market a
 row is for, so a dbt test checks every `market_key` against the allowed
@@ -87,7 +91,7 @@ one of these is seen the same morning.
 All models are tested by walking forward: trained only on earlier games,
 then scored on the next two weeks, then trained again.
 
-**Against the naive baselines, the models win on every market.** Backtest,
+**In the backtest, the models beat the baselines on every market.**
 92,002 player games and 4,127 team games, mean absolute error:
 
 | Market | Last-10 average | Last-10 median | Blend |
@@ -103,32 +107,44 @@ then scored on the next two weeks, then trained again.
 | Home margin | 11.78 | | 11.27 |
 | Home win chance (Brier score) | 0.226 | | 0.210 |
 
-The gain is real but modest: about 5% on points, up to 19% on blocks. Two
-baselines are reported because the plain average is an easy target for
-stats that are usually 0 or 1. The median beat my first models on steals
-and blocks, which is how I found that out.
+The gain is real but modest: about 5 to 7% better than the stronger of
+the two baselines on every player stat. Two baselines are reported because
+the plain average is an easy target for stats that are usually 0 or 1: the
+median beat my first models on steals and blocks, which is how I found
+that out.
+
+The team baselines are built the same way, from each team's last 10 games:
+the two scoring averages added up for the total, the difference in average
+winning margin for the margin, and for the win chance the home team's win
+rate set against the away team's, kept between 5% and 95%.
+
+Combos and fantasy points are not separate models. They are added up from
+the stat predictions and scored on their own:
+
+| Derived market | Last-10 average | Blend |
+|---|---|---|
+| Points + rebounds + assists | 6.177 | 5.872 |
+| Points + rebounds | 5.660 | 5.403 |
+| Points + assists | 5.158 | 4.920 |
+| Rebounds + assists | 2.672 | 2.561 |
+| DraftKings fantasy points | 7.868 | 7.491 |
+| FanDuel fantasy points | 7.903 | 7.523 |
 
 ![Player markets against the baseline](results/player_error_backtest.png)
 
-**Against the sportsbooks, the models are behind, on a small sample.**
-Lines have only been saved since late December 2026.
+### Live predictions and the sportsbooks, as of 2026-12-27
 
-| Comparison | Games | Line | Blend | Last-10 average |
-|---|---|---|---|---|
-| Player points, mean absolute error | 484 player games | 4.84 | 4.92 | 5.14 |
-| Home win chance, Brier score | 40 games | 0.211 | 0.226 | 0.220 |
+Lines have only been saved since 2026-12-20 and live predictions since
+2026-12-21, so this section is small on purpose. It uses live predictions
+only, because only they were saved before the games were played. (The
+report also scores backtest predictions against the lines saved for those
+same days; they tell the same story.)
 
-On points the blend sits between the baseline and the line, closer to the
-line. On win chance the books are ahead, and on these 40 games even the
-baseline scores better than the blend. Forty games is too few to read
-either way. The saved line is also a snapshot from before tip-off, not the
-closing line, which is a harder target still.
+45 games were scored and all 45 have a line. The blend was added on the
+third night, so its rows cover 40 of them, and each row below compares
+everything on the blend's games:
 
-**Live predictions** have run since 2026-12-21 and are reported apart from
-the backtest, because only they were saved before the games were played.
-By 2026-12-27, 45 games were scored:
-
-| Comparison | Rows | Blend | Last-10 average | Sportsbooks |
+| Comparison | Rows | Blend | Naive baseline | Sportsbooks |
 |---|---|---|---|---|
 | Player points, mean absolute error | 888 player games | 4.32 | 4.46 | |
 | Player points where a line was saved | 510 player games | 5.10 | 5.22 | 5.05 |
@@ -136,9 +152,13 @@ By 2026-12-27, 45 games were scored:
 | Home margin | 40 games | 13.16 | 13.19 | 13.50 |
 | Home win chance, Brier score | 40 games | 0.232 | 0.221 | 0.219 |
 
-The pattern matches the backtest so far: ahead of the baseline on points
-and totals, level with the line on points, behind the books on totals and
-win chance. Forty-five games cannot settle any of it.
+Read row by row: on points the blend beats the baseline and is just behind
+the line. On the total it beats the baseline and is behind the books. On
+the margin it is ahead of the books, 13.16 against 13.50. On win chance it
+is behind both the books and the baseline. None of these gaps, the
+favourable one included, is more than noise on 40 games. The saved line is
+also a snapshot from before tip-off, not the closing line, which is a
+harder target still.
 
 **Prediction markets.** Kalshi and Polymarket are scored as a second
 reference next to the sportsbooks. Their win chance has been saved since
@@ -166,6 +186,8 @@ table exists so the comparison is ready when the sample is not this small.
   totals and spreads build up.
 - Two model ideas were tried and left out because they did not improve
   points: predicting minutes first, and how each opponent defends each
-  position. Finer matchup data (who guards whom) is not in the source, so
-  the next gain is more likely to come from injury news closer to tip-off
-  than from another feature.
+  position. Finer matchup data (who guards whom) is not in the source.
+- My guess is that the next gain is in timing, not in another feature. The
+  injury report is already pulled, but the predictions are made in the
+  morning; a prediction made closer to tip-off would see who is ruled out
+  late.
