@@ -35,7 +35,7 @@ Run it by hand:
 
 The scheduled job runs:
 
-    python -m ingest.odds_pull --out raw/odds --window-hours 5 --trigger-minutes 60
+    python -m ingest.odds_pull --out raw/odds --window-hours 10 --trigger-minutes 60
 """
 
 import argparse

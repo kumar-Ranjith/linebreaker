@@ -1212,6 +1212,32 @@ no player rows, no lines, no single predictions. A test checks the file
 has no player ids. No time of writing is saved in it, so running the
 script twice on the same warehouse gives the same file.
 
+### 2026-12-28: The lines window goes from 5 hours to 10
+Decided by the owner. A paid lines run now takes every game that tips in
+the next 10 hours, not 5. The trigger is unchanged: a run only spends
+credits when a game not yet pulled tips within 60 minutes.
+
+Why. The first two nights with the new exchanges call used 57 credits,
+twice the estimate, because the tips were spread out and needed five paid
+runs. To see what a full month costs, the trigger was replayed against the
+real tip times of past seasons (it gave the same five runs, game for game,
+as those two nights). Each run costs 6 credits plus 1 a game, and 460 of
+the 500 monthly credits can be used before the floor of 40 stops the pulls.
+
+| Window | January (three seasons) | March 2026 | February |
+|---|---|---|---|
+| 5 hours | 477 to 497 | 479 | 328 to 344 |
+| 8 hours | 431 to 467 | 449 | 310 to 326 |
+| 10 hours | 423 to 431 | 431 | 298 to 314 |
+| 12 hours | 413 to 419 | 425 | 298 to 314 |
+
+At 5 hours a full month runs out two or three days early. At 10 hours it
+fits with about 30 credits to spare; 12 hours saves little more.
+
+What it costs. The typical line is still saved about two hours before
+tip. The oldest tenth of lines move from about 4 hours before tip to
+about 7. The snapshot time is saved with every line, as before.
+
 ---
 
 ## Open (not yet decided)
