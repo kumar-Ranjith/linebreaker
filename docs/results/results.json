@@ -2334,7 +2334,9 @@
    "sides_taken": 39,
    "side_hit_rate": 0.5897,
    "exchange_games": 0,
-   "exchange_mae": null
+   "exchange_mae": null,
+   "mae_same_games": null,
+   "line_mae_same_games": null
   },
   {
    "prediction_mode": "backtest",
@@ -2347,7 +2349,9 @@
    "sides_taken": 40,
    "side_hit_rate": 0.55,
    "exchange_games": 0,
-   "exchange_mae": null
+   "exchange_mae": null,
+   "mae_same_games": null,
+   "line_mae_same_games": null
   },
   {
    "prediction_mode": "backtest",
@@ -2360,7 +2364,9 @@
    "sides_taken": 40,
    "side_hit_rate": 0.55,
    "exchange_games": 0,
-   "exchange_mae": null
+   "exchange_mae": null,
+   "mae_same_games": null,
+   "line_mae_same_games": null
   },
   {
    "prediction_mode": "backtest",
@@ -2373,7 +2379,9 @@
    "sides_taken": 40,
    "side_hit_rate": 0.525,
    "exchange_games": 0,
-   "exchange_mae": null
+   "exchange_mae": null,
+   "mae_same_games": null,
+   "line_mae_same_games": null
   },
   {
    "prediction_mode": "backtest",
@@ -2386,7 +2394,9 @@
    "sides_taken": 39,
    "side_hit_rate": 0.4872,
    "exchange_games": 0,
-   "exchange_mae": null
+   "exchange_mae": null,
+   "mae_same_games": null,
+   "line_mae_same_games": null
   },
   {
    "prediction_mode": "backtest",
@@ -2399,7 +2409,9 @@
    "sides_taken": 40,
    "side_hit_rate": 0.575,
    "exchange_games": 0,
-   "exchange_mae": null
+   "exchange_mae": null,
+   "mae_same_games": null,
+   "line_mae_same_games": null
   },
   {
    "prediction_mode": "backtest",
@@ -2412,7 +2424,9 @@
    "sides_taken": 40,
    "side_hit_rate": 0.575,
    "exchange_games": 0,
-   "exchange_mae": null
+   "exchange_mae": null,
+   "mae_same_games": null,
+   "line_mae_same_games": null
   },
   {
    "prediction_mode": "backtest",
@@ -2425,7 +2439,9 @@
    "sides_taken": 40,
    "side_hit_rate": 0.475,
    "exchange_games": 0,
-   "exchange_mae": null
+   "exchange_mae": null,
+   "mae_same_games": null,
+   "line_mae_same_games": null
   },
   {
    "prediction_mode": "live",
@@ -2438,7 +2454,9 @@
    "sides_taken": 43,
    "side_hit_rate": 0.6047,
    "exchange_games": 21,
-   "exchange_mae": 9.9286
+   "exchange_mae": 9.9286,
+   "mae_same_games": 9.8214,
+   "line_mae_same_games": 9.9286
   },
   {
    "prediction_mode": "live",
@@ -2451,7 +2469,9 @@
    "sides_taken": 39,
    "side_hit_rate": 0.641,
    "exchange_games": 21,
-   "exchange_mae": 9.9286
+   "exchange_mae": 9.9286,
+   "mae_same_games": 9.5657,
+   "line_mae_same_games": 9.9286
   },
   {
    "prediction_mode": "live",
@@ -2464,7 +2484,9 @@
    "sides_taken": 44,
    "side_hit_rate": 0.6136,
    "exchange_games": 21,
-   "exchange_mae": 9.9286
+   "exchange_mae": 9.9286,
+   "mae_same_games": 9.3864,
+   "line_mae_same_games": 9.9286
   },
   {
    "prediction_mode": "live",
@@ -2477,7 +2499,9 @@
    "sides_taken": 44,
    "side_hit_rate": 0.5909,
    "exchange_games": 21,
-   "exchange_mae": 9.9286
+   "exchange_mae": 9.9286,
+   "mae_same_games": 9.7009,
+   "line_mae_same_games": 9.9286
   },
   {
    "prediction_mode": "live",
@@ -2490,7 +2514,9 @@
    "sides_taken": 42,
    "side_hit_rate": 0.4524,
    "exchange_games": 21,
-   "exchange_mae": 11.0238
+   "exchange_mae": 11.0238,
+   "mae_same_games": 13.7286,
+   "line_mae_same_games": 10.9286
   },
   {
    "prediction_mode": "live",
@@ -2503,7 +2529,9 @@
    "sides_taken": 38,
    "side_hit_rate": 0.5,
    "exchange_games": 21,
-   "exchange_mae": 11.0238
+   "exchange_mae": 11.0238,
+   "mae_same_games": 10.7913,
+   "line_mae_same_games": 10.9286
   },
   {
    "prediction_mode": "live",
@@ -2516,7 +2544,9 @@
    "sides_taken": 43,
    "side_hit_rate": 0.4651,
    "exchange_games": 21,
-   "exchange_mae": 11.0238
+   "exchange_mae": 11.0238,
+   "mae_same_games": 11.0977,
+   "line_mae_same_games": 10.9286
   },
   {
    "prediction_mode": "live",
@@ -2529,7 +2559,9 @@
    "sides_taken": 43,
    "side_hit_rate": 0.5116,
    "exchange_games": 21,
-   "exchange_mae": 11.0238
+   "exchange_mae": 11.0238,
+   "mae_same_games": 10.8103,
+   "line_mae_same_games": 10.9286
   }
  ],
  "win_probability": [

@@ -1143,6 +1143,13 @@ No game has such a number yet: the first pull that asks for them is on
 lists several totals or spreads for a game, the Silver load keeps one row
 per market, which may not be the one closest to even.
 
+Update 2026-12-28. The numbers arrived: both markets list one total and one
+spread per game, so nothing has to be picked. Because they cover fewer
+games than the books (21 of 45 live games so far), the team line table now
+has `mae_same_games` and `line_mae_same_games`: the model's and the books'
+error on just the games the prediction markets cover. Compare
+`exchange_mae` with those two, not with `mae` and `line_mae`.
+
 ### 2026-12-26: Results after the form changes
 Both backtests were rerun on four seasons with the new player and team
 features, and `docs/results/` was written again. Blend against the

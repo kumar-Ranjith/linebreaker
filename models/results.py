@@ -132,15 +132,23 @@ def error_against_baseline(scores: pd.DataFrame) -> pd.DataFrame:
     return table.reset_index()[columns]
 
 
+def _mean_abs_error(rows: pd.DataFrame, column: str) -> float:
+    """Average miss of one column against the actual value; empty gives NaN."""
+    if not len(rows):
+        return np.nan
+    return (rows[column] - rows["actual_value"]).abs().mean()
+
+
 def error_against_line(scores: pd.DataFrame) -> pd.DataFrame:
     """Only the rows that have a line: the model, the line and the baseline
     on the same games. `side_hit_rate` is how often the model was on the
     right side of the line when the two disagreed; a coin scores 0.5.
 
-    For team markets two more columns: `exchange_games`, how many of those
+    For team markets four more columns: `exchange_games`, how many of those
     games also have a prediction market number, and `exchange_mae`, that
-    number's error on them. It covers fewer games than `line_mae`, so
-    compare the two with care."""
+    number's error on them. It covers fewer games than `mae` and `line_mae`,
+    so `mae_same_games` and `line_mae_same_games` give the model's and the
+    books' error on those games only: compare `exchange_mae` with these."""
     columns = [
         "prediction_mode",
         "market_key",
@@ -154,7 +162,13 @@ def error_against_line(scores: pd.DataFrame) -> pd.DataFrame:
     ]
     with_exchange = "exchange_value" in scores.columns
     if with_exchange:
-        columns = [*columns, "exchange_games", "exchange_mae"]
+        columns = [
+            *columns,
+            "exchange_games",
+            "exchange_mae",
+            "mae_same_games",
+            "line_mae_same_games",
+        ]
     rows = scores[scores["line_value"].notna()]
     out = []
     for (mode, market, model), group in rows.groupby(["prediction_mode", "market_key", "model"]):
@@ -163,9 +177,9 @@ def error_against_line(scores: pd.DataFrame) -> pd.DataFrame:
             both = group[group["exchange_value"].notna()]
             extra = {
                 "exchange_games": len(both),
-                "exchange_mae": (both["exchange_value"] - both["actual_value"]).abs().mean()
-                if len(both)
-                else np.nan,
+                "exchange_mae": _mean_abs_error(both, "exchange_value"),
+                "mae_same_games": _mean_abs_error(both, "predicted_value"),
+                "line_mae_same_games": _mean_abs_error(both, "line_value"),
             }
         took_over = group["predicted_value"] > group["line_value"]
         went_over = group["actual_value"] > group["line_value"]
