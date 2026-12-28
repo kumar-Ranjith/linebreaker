@@ -1,6 +1,6 @@
 # LineBreaker: case study
 
-**Draft, 2026-12-26.** The pipeline and the backtest numbers are real. The
+**Draft, 2026-12-28.** The pipeline and the backtest numbers are real. The
 comparison with sportsbooks rests on very few games so far and will be
 rewritten when more lines have been saved. Every number here comes from
 [`results/results.md`](results/results.md).
@@ -125,7 +125,28 @@ either way. The saved line is also a snapshot from before tip-off, not the
 closing line, which is a harder target still.
 
 **Live predictions** have run since 2026-12-21 and are reported apart from
-the backtest. About 20 games are scored: too few to say anything yet.
+the backtest, because only they were saved before the games were played.
+By 2026-12-27, 45 games were scored:
+
+| Comparison | Rows | Blend | Last-10 average | Sportsbooks |
+|---|---|---|---|---|
+| Player points, mean absolute error | 888 player games | 4.32 | 4.46 | |
+| Player points where a line was saved | 510 player games | 5.10 | 5.22 | 5.05 |
+| Game total | 40 games | 13.95 | 15.82 | 13.30 |
+| Home margin | 40 games | 13.16 | 13.19 | 13.50 |
+| Home win chance, Brier score | 40 games | 0.232 | 0.221 | 0.219 |
+
+The pattern matches the backtest so far: ahead of the baseline on points
+and totals, level with the line on points, behind the books on totals and
+win chance. Forty-five games cannot settle any of it.
+
+**Prediction markets.** Kalshi and Polymarket are scored as a second
+reference next to the sportsbooks. Their win chance has been saved since
+2026-12-21 and their totals and spreads since 2026-12-26. On the 21 live
+games that have all three numbers, the blend, the books and the prediction
+markets miss the total by 10.8, 10.9 and 11.0 points and the margin by 9.6,
+9.9 and 9.9. Those are the same within any honest margin of error; the
+table exists so the comparison is ready when the sample is not this small.
 
 ## Limits
 
@@ -141,8 +162,10 @@ the backtest. About 20 games are scored: too few to say anything yet.
 
 - Let lines and live predictions build up through the season, then rewrite
   the results section with a sample large enough to trust.
-- Score Kalshi and Polymarket spreads and totals once they have been
-  collected. The scoring is built; no game has those numbers yet.
-- Model ideas not yet tried: how each opponent defends each position.
-  Predicting minutes first was tried twice and dropped, because it did not
-  improve points.
+- Keep scoring Kalshi and Polymarket next to the sportsbooks as their
+  totals and spreads build up.
+- Two model ideas were tried and left out because they did not improve
+  points: predicting minutes first, and how each opponent defends each
+  position. Finer matchup data (who guards whom) is not in the source, so
+  the next gain is more likely to come from injury news closer to tip-off
+  than from another feature.
