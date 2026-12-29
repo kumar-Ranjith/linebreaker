@@ -8,12 +8,13 @@ beats both naive baselines (the average and the median of a player's last
 10 games) on all seven player stats, and on player points it sits between
 the baselines and the sportsbook line. Very few games have a
 saved line yet, and live predictions have only just started, so the
-comparison with sportsbooks is still thin. The write-up is not started; see
-the plan below.
+comparison with sportsbooks is still thin. A first draft of the write-up is
+in [`docs/case_study.md`](docs/case_study.md); its results section will be
+rewritten when more lines have been saved. See the plan below.
 
 ## The question
 
-How close can a model built on public NBA data get to sportsbook lines for
+How close can a model built on public NBA box score stats get to sportsbook lines for
 NBA player stats and game outcomes, and where does it beat or lose to a naive
 recent-average baseline?
 
@@ -139,6 +140,8 @@ advice and no profit claims.
   The latest report, on four seasons of games, is in
   [`docs/results/results.md`](docs/results/results.md)
 - `docs/decisions.md`, a running log of design choices and problems
+- `docs/case_study.md`, a draft case study: the question, the build, one
+  schema decision, one data problem and the results so far
 
 ## Plan
 
@@ -153,7 +156,7 @@ The stages, in order.
 | 4 | Player stat models | In progress: features, backtest, models for seven stats, four combos and fantasy points (DraftKings, FanDuel) |
 | 5 | Team models: total, spread, win probability | In progress: models and scoring built; total, margin and win chance beat their baselines in the backtest; too few games with a line to compare with sportsbooks yet |
 | 6 | Nightly automation: predict and score in the nightly run | In progress: the nightly run has a predict step; a week of clean runs is still to come |
-| 7 | Results and write-up | In progress: results report and charts saved; write-up not started |
+| 7 | Results and write-up | In progress: results report and charts saved; case study drafted, final results to come |
 
 ### Line data coverage
 
