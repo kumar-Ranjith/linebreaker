@@ -176,7 +176,7 @@ Requires Python 3.11.
 ```bash
 python3.11 -m venv .venv
 source .venv/bin/activate
-pip install -e ".[dev,spark,warehouse,models]"   # Spark needs Java 17
+pip install -c constraints.txt -e ".[dev,spark,warehouse,models]"   # Spark needs Java 17
 pre-commit install
 cp .env.example .env    # then add your own keys
 pytest
@@ -184,6 +184,9 @@ pytest
 ```
 
 The tests need no keys and no data: they run on small made-up files.
+
+`constraints.txt` pins every package to the exact version the nightly run
+uses, so a new release of a library cannot change a run on its own.
 
 ## Running the pipeline
 
