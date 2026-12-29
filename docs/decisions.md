@@ -1293,6 +1293,27 @@ rows now use only games that every model forecast, so the Brier scores
 next to each other are on the same games (live: blend 0.232, baseline
 0.219, sportsbooks 0.226). The backtest rows did not change.
 
+### 2026-12-28: Every Python package is pinned to an exact version
+Decided by the owner: a working version of the pipeline should stay
+working. Until now the nightly run installed the newest release of each
+library that fitted the ranges in `pyproject.toml`, so a new release could
+change a prediction or break a run with no change in this repo.
+
+`constraints.txt` now lists all 91 packages with the exact versions that
+were being installed on 2026-12-28, and both workflows install with
+`pip install -c constraints.txt`. The ranges in `pyproject.toml` stay as
+the statement of what the code needs; the constraints file says what is
+actually run. All 597 tests pass on the pinned set.
+
+When to update. Not on a timer. Update the pins at the next model change
+and backtest rerun, so that any shift in the numbers from new library
+versions is seen in the same comparison as the model change and not
+mistaken for it. The steps are in the header of `constraints.txt`.
+
+Not pinned: the build tool pip uses to install this repo (setuptools), and
+the GitHub-owned actions in the workflows, which follow their major
+version tags.
+
 ---
 
 ## Open (not yet decided)
