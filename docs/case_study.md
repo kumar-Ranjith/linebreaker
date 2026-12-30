@@ -32,7 +32,7 @@ Everything runs in the cloud on a schedule, with no laptop involved.
 |---|---|---|
 | Collect | Python, GitHub Actions | Pulls player stats, schedules and injuries from balldontlie each night, and game lines and player points lines from The Odds API shortly before tip-off. Raw files are saved unchanged in a private repo |
 | Clean | PySpark, Apache Iceberg | Turns raw JSON into typed tables with one row per key, stored in private object storage. Reruns add no rows |
-| Model the data | dbt, DuckDB | Builds a star schema, the model features and the scores. 201 tests run every night |
+| Model the data | dbt, DuckDB | Builds a star schema, the model features and the scores. 211 tests run every night |
 | Predict | scikit-learn | Ridge regression, gradient boosting, a count model and a blend of them, for seven player stats, four combos, fantasy points and three team markets |
 | Score | dbt | The next night's build compares each saved prediction with the result, the baselines and the line. A test fails the build if any live prediction's timestamp is not before that game's tip-off |
 | Keep it running | Cloudflare Worker, GitHub issues | GitHub's own scheduler made 1 of about 15 planned starts on its first evening and a game's lines were missed, so a small Worker now starts each run on time. A failed or missing run opens an issue |
