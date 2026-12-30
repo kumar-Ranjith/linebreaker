@@ -1314,6 +1314,57 @@ Not pinned: the build tool pip uses to install this repo (setuptools), and
 the GitHub-owned actions in the workflows, which follow their major
 version tags.
 
+### 2026-12-30: A public per-player predictions page
+Decided by the owner. Until now the project published only aggregate
+results and said "no prediction page". The owner wants the results to be
+usable per player: tonight's line, the model's prediction and how wrong
+each has been on that player before.
+
+What was built:
+- `fct_player_outlook` in dbt: one row per player, game and stat for games
+  with a live prediction. It carries the headline model's prediction (the
+  blend), the middle of the books' main points lines, the last-10 average,
+  the player's past games against the opponent, and two track records for
+  that player and stat: the model's average miss and the line's. Every
+  track record is counted from games that started before the game it sits
+  next to, and a test fails the build otherwise, so a finished game's row
+  still reads as it did before tip-off.
+- `models/outlook.py` turns the table into HTML tables. Players the injury
+  report lists as out are left off, and so are bench players (under 15
+  minutes a game) with no line.
+- Timing. Lines are pulled about an hour before the first tip-off but were
+  only loaded the next morning, which is fine for scoring and too late for
+  a page. The lines workflow now has a second job that runs after a paid
+  pull: it loads the new lines and the pregame injury report, rebuilds the
+  warehouse and rebuilds the page. The nightly run rebuilds it too, so the
+  morning page shows how the night before went.
+- Serving. The workflows write the tables to the private bucket. The
+  owner's site has a prerendered page with the title, the disclaimer and
+  the styling, and a small Worker places the tables inside it on request.
+  If the file is more than 36 hours old the page says so.
+
+What the terms allow. The Odds API's terms page (dated 2026-08-31, read
+2026-12-30) permits showing its odds, and values worked out from them, on
+a website, and forbids offering them as a feed, API or download. So the
+lines leave private storage only as part of a rendered page. balldontlie's
+terms allow publishing (see 2026-12-20).
+
+What it is not. The page makes no pick: the gap between prediction and
+line is shown as a number, with no "over" or "under" label and no ranking
+by the size of the gap. A test checks the page's wording. The page says
+at the top that it is a personal project, that the projections come from
+past box scores and miss things that affect a player's night, that in
+testing they were less accurate than the line, and that nothing on it is
+betting or financial advice.
+
+Limits: only points has a line; the line is one snapshot and does not
+move after the pull; the line's track record per player rests on a handful
+of games until more lines are saved; the other six stats show the blend's
+prediction, which aims at a player's typical game and so prints whole
+numbers for low-count stats.
+
+Given up: the simple rule "only aggregates are ever published".
+
 ---
 
 ## Open (not yet decided)

@@ -61,10 +61,23 @@ books score 0.211 (Brier), the blend 0.226. Live predictions, saved before
 tip-off since 2026-12-21, are reported apart. Every table, the live numbers
 and the charts are in [`docs/results/results.md`](docs/results/results.md).
 
+## The predictions page
+
+Since 2026-12-30 the project also shows its work per player:
+[LineBreaker predictions](https://ranjith-kumar.com/projects/linebreaker/predictions/). For each
+coming game it lists the players expected to play with the sportsbook points
+line (where one was saved), the model's prediction, the gap between the two,
+the player's last-10 average, his past games against the opponent, and how
+far the model and the line have each missed on him before. The morning after,
+the same table shows what happened. It is rebuilt every morning and again
+about an hour before the first tip-off, once that night's lines are in.
+
 ## What this is not
 
-It is not a betting tool. There is no prediction page, no picks, no betting
-advice and no profit claims.
+It is not a betting tool. The page shows numbers and makes no pick: there is
+no "over" or "under" label, no ranking by the size of a gap, no betting
+advice and no profit claim. It says at the top that in testing the model has
+been less accurate than the sportsbook line.
 
 ## What is in the repo today
 
@@ -123,6 +136,12 @@ advice and no profit claims.
   and opponent form, and regular players missing on each side, using only
   games that started earlier. Tests fail the build if a feature ever includes
   the game being predicted
+- `dbt/models/marts/fct_player_outlook.sql`, the table behind the
+  predictions page: one row per player, game and stat with the prediction,
+  the line, recent form, past games against the opponent and both track
+  records. A test fails the build if a track record ever uses a game that
+  had not started yet. `models/outlook.py` turns it into the page's tables,
+  and a test checks the page uses no pick wording
 - `models/`, the models: a walk-forward backtest that trains on earlier games
   and predicts later ones. Player models (Ridge regression, gradient
   boosting, a count model and a blend of them all) cover seven stats and
@@ -273,5 +292,9 @@ docs/              decisions log, diagrams, result charts
 
 NBA stats come from the [balldontlie API](https://www.balldontlie.io), on a
 paid subscription. Odds come from [The Odds API](https://the-odds-api.com).
-Neither source's data is committed to this repo or redistributed. Only aggregate results, such as
-error metrics and charts, are published.
+Neither source's data is committed to this repo, and none of it is offered
+as a file, feed or API. The results report holds aggregate results only:
+error metrics and charts. The predictions page shows each night's lines and
+predictions as a rendered web page, which The Odds API's terms allow (their
+terms page dated 2026-08-31 permits showing odds, and values worked out from
+them, on a website).

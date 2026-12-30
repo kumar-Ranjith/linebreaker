@@ -19,8 +19,10 @@ start:
   and, where one was saved, the sportsbook line.
 - The results are published whichever side wins.
 
-It is not a betting tool. There are no picks, no prediction page and no
-profit claims.
+It is not a betting tool. There are no picks and no profit claims. Since
+2026-12-30 a [predictions page](https://ranjith-kumar.com/projects/linebreaker/predictions/)
+shows each night's player projections next to the line, as plain numbers,
+with how far each has missed on that player before.
 
 ## What was built
 
