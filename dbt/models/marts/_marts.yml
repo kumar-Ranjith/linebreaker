@@ -336,3 +336,38 @@ models:
       - name: actual_value
         data_tests:
           - not_null
+
+  - name: fct_player_outlook
+    description: >
+      One row per player, game and stat for games with a live prediction:
+      the prediction, the sportsbook line where one was saved, recent form,
+      past games against the opponent, and how far the model and the line
+      have missed on this player before. Track records use earlier games only.
+    data_tests:
+      - unique_key_combination:
+          arguments:
+            columns: [player_id, game_id, market_key]
+    columns:
+      - name: player_id
+        data_tests:
+          - not_null
+      - name: game_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_game')
+                field: game_id
+      - name: market_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_market')
+                field: market_key
+      - name: predicted_value
+        data_tests:
+          - not_null
+      - name: predicted_at_ts
+        data_tests:
+          - not_null
