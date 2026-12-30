@@ -155,8 +155,24 @@ The stages, in order.
 | 3 | Gold layer: dbt star schema in DuckDB | Built: star schema, tests, docs and lineage; builds nightly |
 | 4 | Player stat models | In progress: features, backtest, models for seven stats, four combos and fantasy points (DraftKings, FanDuel) |
 | 5 | Team models: total, spread, win probability | In progress: models and scoring built; total, margin and win chance beat their baselines in the backtest; too few games with a line to compare with sportsbooks yet |
-| 6 | Nightly automation: predict and score in the nightly run | In progress: the nightly run has a predict step; a week of clean runs is still to come |
+| 6 | Nightly automation: predict and score in the nightly run | Running nightly: predicts upcoming games and scores the finished ones; seven nights in a row (2026-12-23 to 2026-12-29) ran without a manual fix |
 | 7 | Results and write-up | In progress: results report and charts saved; case study drafted, final results to come |
+
+### Nightly run history
+
+![Run history of the nightly workflow on GitHub Actions, 2026-12-23 to 2026-12-29: every run green except one manual run](docs/run_history.png)
+
+The nightly workflow's runs from 2026-12-23 to 2026-12-29, as GitHub
+Actions lists them (times are Pacific). Each night has two rows. The
+2:23 AM run is the real one: the Cloudflare Worker starts it through
+GitHub's API, which is why GitHub labels it "Manually run". The "Scheduled"
+run later in the day is GitHub's own cron, kept as a backup. All seven
+nightly runs and all seven backups are green. The other rows are runs
+started by hand during development. One of those is red: the first load
+of all four seasons, where a dbt test that caps the number of regular
+players on a team met a real team above the cap. The cap was a guess and
+the data was right, so it was raised (see `docs/decisions.md`), and the
+rerun 14 minutes later passed.
 
 ### Line data coverage
 
