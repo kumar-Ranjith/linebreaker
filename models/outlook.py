@@ -239,29 +239,28 @@ HOW_TO_READ = (
 )
 
 
-def render(table: pd.DataFrame, generated_at: datetime) -> str:
-    """The whole page as one HTML document."""
+def render_fragment(table: pd.DataFrame, generated_at: datetime) -> str:
+    """The part of the page that changes each run: the update time and the tables.
+
+    The site keeps the title, the disclaimer and the styling, and places this
+    inside its own page.
+    """
     if table.empty:
         table = pd.DataFrame(columns=["is_final", "game_date"]).astype({"is_final": bool})
     upcoming = table[~table["is_final"]]
     final = table[table["is_final"]]
     updated = generated_at.astimezone(EASTERN).strftime("%B %-d, %Y, %-I:%M %p ET")
-    parts = [
-        "<!doctype html><html lang='en'><head><meta charset='utf-8'>",
-        "<meta name='viewport' content='width=device-width, initial-scale=1'>",
-        "<title>LineBreaker predictions</title>",
-        f"<style>{STYLE}</style></head><body><main>",
-        "<h1>LineBreaker predictions</h1>",
-        f"<p class='note'>Updated {updated}.</p>",
-        f"<p class='disclaimer'>{escape(DISCLAIMER)}</p>",
-        HOW_TO_READ,
-    ]
+    parts = [f"<p class='note'>Updated {updated}.</p>"]
     if upcoming.empty:
         parts.append("<h2>Upcoming games</h2><p>No upcoming games have a prediction yet.</p>")
     for game_date, night in upcoming.groupby("game_date", sort=True):
         parts.append(f"<h2>Games on {pd.Timestamp(game_date).strftime('%A, %B %-d')}</h2>")
-        if night["line_value"].isna().all():
+        snapshot = night["line_snapshot_ts"].max()
+        if pd.isna(snapshot):
             parts.append("<p class='note'>No lines have been saved for these games yet.</p>")
+        else:
+            taken = pd.Timestamp(snapshot).tz_convert(EASTERN).strftime("%-I:%M %p ET")
+            parts.append(f"<p class='note'>Lines as they stood at {taken}.</p>")
         parts.append(_games(night, _upcoming_table))
     for game_date, night in final.groupby("game_date", sort=True):
         parts.append(f"<h2>How {pd.Timestamp(game_date).strftime('%A, %B %-d')} went</h2>")
@@ -276,9 +275,27 @@ def render(table: pd.DataFrame, generated_at: datetime) -> str:
             "<p class='note'>The other six stats show the prediction, then what happened.</p>"
         )
         parts.append(_games(night, _final_table))
-    parts.append("</main></body></html>")
     return "".join(parts)
 
 
-def build(con: duckdb.DuckDBPyConnection, generated_at: datetime) -> str:
-    return render(players(load(con)), generated_at)
+def render(table: pd.DataFrame, generated_at: datetime) -> str:
+    """A whole page that stands on its own, for looking at the tables locally."""
+    return "".join(
+        [
+            "<!doctype html><html lang='en'><head><meta charset='utf-8'>",
+            "<meta name='viewport' content='width=device-width, initial-scale=1'>",
+            "<title>LineBreaker predictions</title>",
+            f"<style>{STYLE}</style></head><body><main>",
+            "<h1>LineBreaker predictions</h1>",
+            f"<p class='disclaimer'>{escape(DISCLAIMER)}</p>",
+            HOW_TO_READ,
+            render_fragment(table, generated_at),
+            "</main></body></html>",
+        ]
+    )
+
+
+def build(con: duckdb.DuckDBPyConnection, generated_at: datetime) -> tuple[str, str]:
+    """The stand-alone page and the fragment for the site, from one read of the warehouse."""
+    table = players(load(con))
+    return render(table, generated_at), render_fragment(table, generated_at)

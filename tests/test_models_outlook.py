@@ -138,7 +138,9 @@ def test_the_page_carries_the_disclaimer_and_makes_no_pick():
 
 def test_the_page_says_so_when_no_line_is_saved_yet():
     page = outlook.render(
-        outlook.players(frame([row(1, line_value=None, prediction_minus_line=None)])),
+        outlook.players(
+            frame([row(1, line_value=None, prediction_minus_line=None, line_snapshot_ts=None)])
+        ),
         datetime(2026, 12, 29, 20, 0, tzinfo=UTC),
     )
     assert "No lines have been saved for these games yet." in page
@@ -149,3 +151,12 @@ def test_an_empty_table_still_makes_a_page():
         outlook.players(pd.DataFrame()), datetime(2026, 12, 29, 20, 0, tzinfo=UTC)
     )
     assert "No upcoming games have a prediction yet." in page
+
+
+def test_the_fragment_has_the_tables_but_not_the_page_around_them():
+    table = outlook.players(frame([row(1)]))
+    fragment = outlook.render_fragment(table, datetime(2026, 12, 29, 20, 0, tzinfo=UTC))
+    assert "<table>" in fragment and "Updated December 29, 2026, 3:00 PM ET." in fragment
+    assert "Lines as they stood at 6:30 PM ET." in fragment
+    assert "<html" not in fragment and "<style" not in fragment and "<h1" not in fragment
+    assert fragment in outlook.render(table, datetime(2026, 12, 29, 20, 0, tzinfo=UTC))
