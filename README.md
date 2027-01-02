@@ -68,7 +68,8 @@ Since 2026-12-30 the project also shows its work per player:
 coming game it lists the players expected to play with the sportsbook points
 line (where one was saved), the model's prediction, the gap between the two,
 the player's last-10 average, his past games against the opponent, and how
-far the model and the line have each missed on him before. The morning after,
+far the model and the line have each missed on him before. The six stats
+without a line show the model's forecast of his average. The morning after,
 the same table shows what happened. It is rebuilt every morning and again
 about an hour before the first tip-off, once that night's lines are in.
 
@@ -179,14 +180,14 @@ The stages, in order.
 
 ### Nightly run history
 
-![Run history of the nightly workflow on GitHub Actions, 2026-12-23 to 2026-12-29: every run green except one manual run](docs/run_history.png)
+![Run history of the nightly workflow on GitHub Actions, 2026-12-23 to 2027-01-01: every run green except one manual run](docs/run_history.png)
 
-The nightly workflow's runs from 2026-12-23 to 2026-12-29, as GitHub
-Actions lists them (times are Pacific). Each night has two rows. The
-2:23 AM run is the real one: the Cloudflare Worker starts it through
+The nightly workflow's runs from 2026-12-23 to 2027-01-01, as GitHub
+Actions lists them (times shown in UTC). Each night has two rows. The
+10:23 run is the real one: the Cloudflare Worker starts it through
 GitHub's API, which is why GitHub labels it "Manually run". The "Scheduled"
-run later in the day is GitHub's own cron, kept as a backup. All seven
-nightly runs and all seven backups are green. The other rows are runs
+run later in the day is GitHub's own cron, kept as a backup. All ten
+nightly runs and all ten backups are green. The other rows are runs
 started by hand during development. One of those is red: the first load
 of all four seasons, where a dbt test that caps the number of regular
 players on a team met a real team above the cap. The cap was a guess and
