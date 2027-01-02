@@ -29,6 +29,7 @@ def row(player_id, market="player_points", **changes):
         "injury_status": None,
         "is_listed_out": False,
         "predicted_value": 20.0,
+        "expected_value": 20.5,
         "predicted_at_ts": TIP - pd.Timedelta(hours=8),
         "line_value": 21.5,
         "line_books": 5,
@@ -89,10 +90,11 @@ def test_a_finished_game_lists_only_players_who_played():
 
 
 def test_the_other_stats_sit_beside_the_points_row():
-    rows = [row(1), row(1, market="player_rebounds", predicted_value=7.0)]
+    rows = [row(1), row(1, market="player_rebounds", predicted_value=7.0, expected_value=7.4)]
     table = outlook.players(frame(rows))
     assert len(table) == 1
-    assert table.iloc[0]["REB_predicted"] == 7.0
+    # The other stats show the forecast average, not the typical game.
+    assert table.iloc[0]["REB_predicted"] == 7.4
     assert pd.isna(table.iloc[0]["AST_predicted"])
 
 

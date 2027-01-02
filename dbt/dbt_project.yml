@@ -56,5 +56,9 @@ vars:
   regular_days: 30
   # The model whose prediction is shown per player in fct_player_outlook.
   headline_model: blend
+  # The model whose forecast of a player's average is shown beside it. The
+  # headline model aims at his typical (middle) game, which for a rare stat
+  # such as blocks is often 0; the average is the more useful number there.
+  average_model: blend_mean
   # Prediction markets kept as their own reference next to the sportsbooks.
   reference_exchanges: [kalshi, polymarket]
