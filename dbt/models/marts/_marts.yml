@@ -371,3 +371,14 @@ models:
       - name: predicted_at_ts
         data_tests:
           - not_null
+      - name: expected_value
+        description: >
+          The forecast of the player's average for this stat (var
+          average_model). The page shows it for the six stats without a line,
+          where the typical game is often a whole number such as 0 blocks.
+        data_tests:
+          - not_null
+      - name: team
+        description: The player's team in this game.
+        data_tests:
+          - not_null

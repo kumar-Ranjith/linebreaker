@@ -67,9 +67,11 @@ def players(rows: pd.DataFrame) -> pd.DataFrame:
     points = rows[rows["market_key"] == POINTS].copy()
     keys = ["player_id", "game_id"]
     for market, label in OTHER_STATS.items():
-        other = rows.loc[rows["market_key"] == market, keys + ["predicted_value", "actual_value"]]
+        # The forecast of his average, not of his typical game: for a stat
+        # such as blocks the typical game is 0 for most players.
+        other = rows.loc[rows["market_key"] == market, keys + ["expected_value", "actual_value"]]
         other = other.rename(
-            columns={"predicted_value": f"{label}_predicted", "actual_value": f"{label}_actual"}
+            columns={"expected_value": f"{label}_predicted", "actual_value": f"{label}_actual"}
         )
         points = points.merge(other, on=keys, how="left")
 
@@ -235,7 +237,8 @@ HOW_TO_READ = (
     "past games against this opponent, past games the model predicted for this player, "
     "and past games with a saved line for him. Lines have only been saved since late "
     "December 2026, so the line's past miss rests on very few games. REB to TOV are the "
-    "model's predictions for the other six stats, which have no line.</p>"
+    "model's averages for the other six stats, which have no line: 0.6 blocks means about "
+    "six blocks in ten games like this one.</p>"
 )
 
 
@@ -272,7 +275,8 @@ def render_fragment(table: pd.DataFrame, generated_at: datetime) -> str:
                 f"{summary['line_avg_miss']:.2f}.</p>"
             )
         parts.append(
-            "<p class='note'>The other six stats show the prediction, then what happened.</p>"
+            "<p class='note'>The other six stats show the predicted average, "
+            "then what happened.</p>"
         )
         parts.append(_games(night, _final_table))
     return "".join(parts)

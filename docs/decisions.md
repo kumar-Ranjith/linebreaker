@@ -1365,6 +1365,34 @@ numbers for low-count stats.
 
 Given up: the simple rule "only aggregates are ever published".
 
+### 2027-01-01: The predictions page shows averages for the six other stats
+
+Problem: the page printed the blend's prediction for rebounds to
+turnovers. The blend aims at a player's typical (middle) game, so most
+players showed 0.0 blocks and 1.0 steals, which reads as a mistake.
+
+Choice: `fct_player_outlook` has a second number per row,
+`expected_value`, the live forecast of the player's average from
+`blend_mean` (var `average_model`). The page shows it for the six stats
+without a line. Points keeps the blend: it sits next to a sportsbook
+line, and a line is itself a middle value, so the two are the same kind
+of number. Scoring is unchanged; only the page reads the new column.
+
+### 2027-01-01: A prediction for a game the player was not part of is not shown
+
+Problem: saved predictions are never deleted. A prediction can outlive
+the player's place in the game: he changes team before tip-off, or he is
+not in the game's box score at all. Its row in the page table then has no
+team. After a team change the table also held the player twice on one
+date, in his old team's game and his new one (seen on 2026-12-27). There
+were 20 such leftover player games from 2026-12-23 to 2026-12-31.
+
+Fix: `fct_player_outlook` keeps a prediction only if the player still has
+a feature row for that game. Two tests guard it: every row has a team,
+and no player has two games on one date. The saved prediction files are
+untouched, and scoring never counted these rows because it only scores
+players who played.
+
 ---
 
 ## Open (not yet decided)

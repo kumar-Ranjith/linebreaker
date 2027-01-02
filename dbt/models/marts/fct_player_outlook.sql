@@ -13,6 +13,7 @@
 -- started saving them, so the line's track record is short.
 {% set stat_markets = var('stat_markets') %}
 {% set headline = var('headline_model') %}
+{% set average = var('average_model') %}
 
 with games as (
     select
@@ -24,8 +25,8 @@ with games as (
     from {{ ref('dim_game') }}
 ),
 
--- The headline model's live prediction, with the two naive baselines that
--- were saved in the same run.
+-- The headline model's live prediction, with the forecast of his average
+-- and the two naive baselines that were saved in the same run.
 live as (
     select
         player_id,
@@ -33,6 +34,7 @@ live as (
         market_key,
         max(predicted_value) filter (where model_name = '{{ headline }}') as predicted_value,
         max(predicted_at_ts) filter (where model_name = '{{ headline }}') as predicted_at_ts,
+        max(predicted_value) filter (where model_name = '{{ average }}') as expected_value,
         max(predicted_value) filter (where model_name = 'baseline_last10') as avg_last10,
         max(predicted_value) filter (where model_name = 'baseline_median10') as median_last10
     from {{ ref('fct_prediction') }}
@@ -167,6 +169,8 @@ select
 
     live.predicted_value,
     live.predicted_at_ts,
+    -- His forecast average, which can sit between whole numbers.
+    live.expected_value,
     line.line_value,
     line.line_books,
     line.line_snapshot_ts,
@@ -194,7 +198,11 @@ select
     abs(line.line_value - result.actual_value) as line_abs_error
 from live
 join games on live.game_id = games.game_id
-left join side on side.player_id = live.player_id and side.game_id = live.game_id
+-- A saved prediction is never deleted. If the player is no longer part of
+-- the game (he changed team after it was saved, or is not in the box
+-- score), his row in the feature table is gone; the inner join drops that
+-- leftover prediction.
+join side on side.player_id = live.player_id and side.game_id = live.game_id
 left join player on player.player_id = live.player_id
 left join {{ ref('dim_team') }} as team on team.team_id = side.team_id
 left join {{ ref('dim_team') }} as opponent on opponent.team_id = side.opponent_team_id
